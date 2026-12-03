@@ -51,7 +51,7 @@ test("requests assigned groups in one batch and projects only collection context
   ]);
   assert.deepEqual(groups.map(item => item.groupId), ["401", "402"]);
   assert.deepEqual(groups[0], {
-    groupId: "401", journalId: "401", subjectId: "501", subject: "Тестовый предмет",
+    groupId: "401", journalId: null, subjectId: "501", subject: "Тестовый предмет",
     name: null, classUnitName: null, classLevelId: "601", classUnitId: "701",
     classUnitIds: ["701", "702"], academicYearId: "301",
     periodsScheduleId: "801", attestationPeriodsScheduleId: "901",

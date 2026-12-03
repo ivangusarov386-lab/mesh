@@ -80,7 +80,7 @@ function normalizeGroups(payload, assigned, year) {
 
     groups.set(groupId, {
       groupId,
-      journalId: groupId,
+      journalId: null,
       subjectId,
       subject: typeof raw.subject_name === "string" ? raw.subject_name : null,
       name: typeof raw.name === "string" ? raw.name : null,
@@ -97,6 +97,11 @@ function normalizeGroups(payload, assigned, year) {
     throw new TeacherGroupCollectionError("incomplete-groups", "groups");
   }
   return assigned.map(groupId => groups.get(groupId));
+}
+
+/** Normalize only data already loaded by the application; performs no requests. */
+export function normalizeLoadedTeacherGroups({ profile, groups, academicYearId }) {
+  return normalizeGroups(groups, assignedGroupIds(profile), requiredId(academicYearId, "academicYearId"));
 }
 
 /**
