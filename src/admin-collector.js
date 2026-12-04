@@ -109,17 +109,17 @@
   // ---- «Класс»: MUI-тултип с data-test-component, список классов текущей параллели ----
 
   function classContainer() {
-    return [...document.querySelectorAll('[data-test-component="undefined-TooltipInSingleSelect-TooltipContainer"]')].find(
+    return [...document.querySelectorAll(':is([data-test-id="undefined-TooltipInSingleSelect-TooltipContainer"],[data-test-component="undefined-TooltipInSingleSelect-TooltipContainer"])')].find(
       (c) => c.querySelector("span")
     );
   }
 
   function classToggleButton() {
-    return classContainer()?.querySelector('button[data-test-component="undefined-iconButtonComponent"]');
+    return classContainer()?.querySelector('button:is([data-test-id="undefined-iconButtonComponent"],[data-test-component="undefined-iconButtonComponent"])');
   }
 
   function openClassDropdown() {
-    const alreadyOpen = !!document.querySelector('[data-test-component="undefined-selectDropdown"]');
+    const alreadyOpen = !!document.querySelector(':is([data-test-id="undefined-selectDropdown"],[data-test-component="undefined-selectDropdown"])');
     if (!alreadyOpen) classToggleButton()?.click();
   }
 
@@ -127,10 +127,10 @@
     return new Promise((resolve) => {
       openClassDropdown();
       setTimeout(() => {
-        const pop = document.querySelector('[data-test-component="undefined-selectDropdown"]');
+        const pop = document.querySelector(':is([data-test-id="undefined-selectDropdown"],[data-test-component="undefined-selectDropdown"])');
         const items = [...(pop?.querySelectorAll("li") || [])]
           .map((li) => {
-            const dtc = li.getAttribute("data-test-component") || "";
+            const dtc = (li.getAttribute("data-test-id") || li.getAttribute("data-test-component")) || "";
             const match = dtc.match(/undefined-(-?\d+)/);
             return { id: match ? match[1] : null, label: li.textContent.trim() };
           })
@@ -144,7 +144,7 @@
     return new Promise((resolve) => {
       openClassDropdown();
       setTimeout(() => {
-        const li = document.querySelector(`[data-test-component="undefined-${id}"]`);
+        const li = document.querySelector(`:is([data-test-id="undefined-${id}"],[data-test-component="undefined-${id}"])`);
         li?.click();
         setTimeout(() => resolve(!!li), AFTER_CLICK_WAIT_MS);
       }, AFTER_CLICK_WAIT_MS);
@@ -694,9 +694,14 @@
   }
 
   function studentIdFromMarkRow(row) {
-    const cell = row?.querySelector?.('[data-test-component^="markCell-"]');
-    const attr = cell?.getAttribute?.("data-test-component") || "";
-    const m = attr.match(/^markCell-(\d+)_/);
+    const cell = row?.querySelector?.(':is([data-test-id^="markCell-"],[data-test-component^="markCell-"])');
+    const attr = (cell?.getAttribute?.("data-test-id") || cell?.getAttribute?.("data-test-component")) || "";
+    let m = attr.match(/^markCell-(\d+)_/);
+    if (!m) {
+      const final = row?.querySelector?.(':is([data-test-id*="_finalResult"],[data-test-component*="_finalResult"])');
+      const finalKey = final?.getAttribute?.("data-test-id") || final?.getAttribute?.("data-test-component") || "";
+      m = finalKey.match(/^markCell-(\d+)_\d+_finalResult$/);
+    }
     return m ? m[1] : null;
   }
 
@@ -713,7 +718,7 @@
     return new Promise((resolve) => {
       const start = Date.now();
       const check = () => {
-        if (document.querySelector('[data-test-component*="finalResult"], [data-test-component*="yearResult"]')) {
+        if (document.querySelector(':is([data-test-id*="finalResult"],[data-test-component*="finalResult"]), :is([data-test-id*="yearResult"],[data-test-component*="yearResult"])')) {
           resolve(true);
           return;
         }
@@ -738,9 +743,9 @@
       const periods = [];
       let yearFinal = "";
       finalGradesRowCells(row).forEach((cell) => {
-        if (cell.querySelector('[data-test-component*="yearResult"]')) {
+        if (cell.querySelector(':is([data-test-id*="yearResult"],[data-test-component*="yearResult"])')) {
           yearFinal = cellPlainText(cell);
-        } else if (cell.querySelector('[data-test-component*="finalResult"]')) {
+        } else if (cell.querySelector(':is([data-test-id*="finalResult"],[data-test-component*="finalResult"])')) {
           periods.push(cellPlainText(cell));
         }
       });

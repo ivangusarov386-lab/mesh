@@ -36,7 +36,8 @@ export function loadModule(file, { expose = [], window: windowOverrides = {}, do
   if (expose.length) {
     const end = code.lastIndexOf('})();');
     assert.ok(end >= 0, `Missing IIFE end: ${file}`);
-    code = code.slice(0, end) + `window.__TEST_EXPOSE__ = { ${expose.join(', ')} };\n` + code.slice(end);
+    code = code.slice(0, end) + `;
+window.__TEST_EXPOSE__ = { ${expose.join(', ')} };\n` + code.slice(end);
   }
   vm.runInContext(code, context, { filename: file, timeout: 2000 });
   return { window, document, listeners, events, exposed: window.__TEST_EXPOSE__ };

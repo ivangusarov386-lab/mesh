@@ -53,11 +53,11 @@
   }
 
   function isAverageCell(cell) {
-    return !!cell?.querySelector?.('[data-test-component*="average"]');
+    return !!cell?.querySelector?.(':is([data-test-id*="average"],[data-test-component*="average"])');
   }
 
   function isFinalCell(cell) {
-    return !!cell?.querySelector?.('[data-test-component*="finalResult"]');
+    return !!cell?.querySelector?.(':is([data-test-id*="finalResult"],[data-test-component*="finalResult"])');
   }
 
   function isFutureLessonCell(markCell) {
@@ -74,9 +74,14 @@
   }
 
   function studentId(row) {
-    const cell = row?.querySelector?.('[data-test-component^="markCell-"]');
-    const attr = cell?.getAttribute?.("data-test-component") || "";
-    const m = attr.match(/^markCell-(\d+)_/);
+    const cell = row?.querySelector?.(':is([data-test-id^="markCell-"],[data-test-component^="markCell-"])');
+    const attr = (cell?.getAttribute?.("data-test-id") || cell?.getAttribute?.("data-test-component")) || "";
+    let m = attr.match(/^markCell-(\d+)_/);
+    if (!m) {
+      const final = row?.querySelector?.(':is([data-test-id*="_finalResult"],[data-test-component*="_finalResult"])');
+      const finalKey = final?.getAttribute?.("data-test-id") || final?.getAttribute?.("data-test-component") || "";
+      m = finalKey.match(/^markCell-(\d+)_\d+_finalResult$/);
+    }
     return m ? Number(m[1]) : null;
   }
 
@@ -90,7 +95,7 @@
   }
 
   function markCellFromTd(cell) {
-    return cell?.querySelector?.('[data-test-component^="markCell-"]') || null;
+    return cell?.querySelector?.(':is([data-test-id^="markCell-"],[data-test-component^="markCell-"])') || null;
   }
 
   function rowCellsBeforeFinal(row) {
@@ -105,7 +110,7 @@
   }
 
   function parseLessonId(markCell) {
-    const attr = markCell?.getAttribute?.("data-test-component") || "";
+    const attr = (markCell?.getAttribute?.("data-test-id") || markCell?.getAttribute?.("data-test-component")) || "";
     const m = attr.match(/^markCell-\d+_(\d+)_/);
     const id = m ? Number(m[1]) : null;
     return id && id > 100000 ? id : null;
@@ -259,7 +264,7 @@
     const out = [];
     rowCellsBeforeFinal(row).forEach((cell) => {
       out.push(cell);
-      cell.querySelectorAll?.('[data-test-component^="markCell-"]').forEach((el) => out.push(el));
+      cell.querySelectorAll?.(':is([data-test-id^="markCell-"],[data-test-component^="markCell-"])').forEach((el) => out.push(el));
     });
     return [...new Set(out)];
   }
@@ -367,7 +372,9 @@
     if (context !== location.pathname + location.search) return;
     const data = reportRows(mode, snapshot);
     if (!data.length) {
-      alert(mode === "all" ? "Нет данных для выгрузки." : "Проблемных учеников для выгрузки нет.");
+      const recognized = rows({ onlyVisible: false }).length > 0;
+      alert(!recognized ? "Данные учеников недоступны. Проверьте загрузку журнала." :
+        mode === "all" ? "Нет данных для выгрузки." : "Проблемных учеников для выгрузки нет.");
       return;
     }
     const headers = Object.keys(data[0]);
@@ -412,6 +419,12 @@
     if (!listEl || !summaryEl) return;
 
     bindExportButtons();
+    if (!list.length) {
+      summaryEl.textContent = "Данные учеников недоступны";
+      if (titleCount) titleCount.textContent = "—";
+      listEl.innerHTML = '<div class="mh-note">Ученики не распознаны. Проверьте загрузку журнала.</div>';
+      return;
+    }
     const problems = list.filter((x) => x.gradeCount < min);
     summaryEl.textContent = `Ученики ниже нормы по оценкам: ${problems.length}`;
     if (titleCount) titleCount.textContent = String(problems.length);

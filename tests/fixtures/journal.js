@@ -1,6 +1,9 @@
 /* Page-side fixture only: no chrome API, no extension script injection. */
 (() => {
-  const scenario = new URL(location.href).searchParams.get('case') || 'all';
+  const requestedScenario = new URL(location.href).searchParams.get('case') || 'all';
+  const attributeMode = requestedScenario.endsWith('new-attrs') ? 'new' :
+    requestedScenario.endsWith('both-attrs') ? 'both' : 'old';
+  const scenario = requestedScenario.replace(/-?(?:new|both)-attrs$/, '') || 'all';
   document.getElementById('fixture-scenario').textContent = `Синтетический сценарий: ${scenario}`;
   const note = document.getElementById('fixture-future-feature');
   if (scenario === 'monthly') note.textContent = 'Месячные нормы НЕ РЕАЛИЗОВАНЫ. Строка 007 содержит октябрь/ноябрь; действующий минимум относится к видимому периоду.';
@@ -26,6 +29,16 @@
         cell.__reactFiber$synthetic = { memoizedProps: { value: { store } }, return:null };
       });
     }
+  }
+  if (attributeMode !== 'old') {
+    document.querySelectorAll('[data-test-component]').forEach(element => {
+      let key = element.getAttribute('data-test-component');
+      const studentId = element.closest('tr')?.id.replace('student-', '');
+      if (key === 'average') key = `markCell-${studentId}_99_average`;
+      if (key === 'finalResult') key = `markCell-${studentId}_99_finalResult`;
+      element.setAttribute('data-test-id', key);
+      if (attributeMode === 'new') element.removeAttribute('data-test-component');
+    });
   }
   const status = document.getElementById('fixture-api-status');
   document.getElementById('fixture-fetch').addEventListener('click', async () => {

@@ -123,10 +123,13 @@ for (const mode of ['free', 'pro']) {
   });
 }
 
-for (const scenario of ['pe', 'pe-unavailable', 'pe-heading', 'pe-mixed']) {
+for (const scenario of ['pe', 'pe-unavailable', 'pe-heading', 'pe-mixed', 'pe-new-attrs', 'pe-both-attrs']) {
   test(`PE comments CSV uses real MAIN/bridge, partial totals and no extra requests: ${scenario}`, async ({ extension }, testInfo) => {
     await extension.openJournal(scenario);
     const { page, network } = extension;
+    await expect(page.locator('#student-101')).toHaveClass(lowClass);
+    const item = page.locator('#mh-list .mh-item').filter({ hasText: 'Тестовый ученик 001' });
+    await expect(item.locator('.mh-count')).toContainText('Оценок за период: 1');
     await page.locator('#mh-results-toggle').click();
     await page.locator('#mh-export-toggle').click();
     const before = network.requests.filter(r => r.url.startsWith('https://school.mos.ru/')).length;

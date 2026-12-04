@@ -24,9 +24,9 @@
   // No dispatch/subscribe, fetch, hover, generic API storage or logging.
   const commentContexts = new WeakMap();
   function commentContext() {
-    const allCells = [...document.querySelectorAll('[data-test-component^="markCell-"]')];
+    const allCells = [...document.querySelectorAll(':is([data-test-id^="markCell-"],[data-test-component^="markCell-"])')];
     if (!allCells.length || allCells.length > 20000) return null;
-    const allKeys = allCells.map((cell) => cell.getAttribute("data-test-component"));
+    const allKeys = allCells.map((cell) => (cell.getAttribute("data-test-id") || cell.getAttribute("data-test-component")));
     const supported = /^markCell-\d+_\d+_\d+$/;
     // Unknown keys are never interpreted as valid cells. If their known prefix
     // overlaps a supported pair, exclude that pair too rather than guessing a form.

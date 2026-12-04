@@ -46,15 +46,15 @@
 
   function finalInners(row) {
     return [...(row?.querySelectorAll?.([
-      '[data-test-component*="finalResult"]',
-      '[data-test-component*="yearResult"]'
+      ':is([data-test-id*="finalResult"],[data-test-component*="finalResult"])',
+      ':is([data-test-id*="yearResult"],[data-test-component*="yearResult"])'
     ].join(',')) || [])];
   }
 
   function isStudentRow(row) {
     if (!row) return false;
     if (!finalInners(row).length) return false;
-    return !!row.querySelector?.('[data-test-component^="studentCellInfoComments-"]') || !!row.querySelector?.("span[title]");
+    return !!row.querySelector?.(':is([data-test-id^="studentCellInfoComments-"],[data-test-component^="studentCellInfoComments-"])') || !!row.querySelector?.("span[title]");
   }
 
   function isFinalFilled(inner) {

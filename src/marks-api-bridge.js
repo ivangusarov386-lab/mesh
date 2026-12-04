@@ -18,7 +18,7 @@
   let commentSequence = 0;
   const isPhysicalEducation = (subject) => String(subject || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("ru") === "физическая культура";
   function commentPageContext() {
-    return location.pathname + location.search + "|" + [...new Set([...document.querySelectorAll('[data-test-component^="markCell-"]')].map((cell) => cell.getAttribute("data-test-component")))].sort().join("|");
+    return location.pathname + location.search + "|" + [...new Set([...document.querySelectorAll(':is([data-test-id^="markCell-"],[data-test-component^="markCell-"])')].map((cell) => (cell.getAttribute("data-test-id") || cell.getAttribute("data-test-component"))))].sort().join("|");
   }
   // Only static codes cross the diagnostic boundary: no IDs, text, URLs or errors.
   const commentFailureCode = (code) => typeof code === "string" && /^C(?:0[1-9]|1[0-6])$/.test(code) ? code : null;

@@ -33,7 +33,7 @@
   const NAV_DELAY_MS = 900;
   const MARKS_WAIT_TIMEOUT_MS = 15000;
   const JOURNAL_LINK_SELECTOR = 'a[href*="/journal/grade/"]';
-  const CLASS_CARD_SELECTOR = '[data-test-component="journalCardRoute"]';
+  const CLASS_CARD_SELECTOR = ':is([data-test-id="journalCardRoute"],[data-test-component="journalCardRoute"])';
 
   function withLessonComments(values, subject, snapshot, studentId) {
     const comments = window.__MESH_HELPER_LESSON_COMMENTS__;
@@ -181,7 +181,7 @@
     return location.pathname === MY_CLASSES_PATH;
   }
 
-  const PARALLEL_SECTION_SELECTOR = 'section[data-test-component^="journalListSection-"]';
+  const PARALLEL_SECTION_SELECTOR = 'section:is([data-test-id^="journalListSection-"],[data-test-component^="journalListSection-"])';
 
   function expandAllParallels() {
     document.querySelectorAll(PARALLEL_SECTION_SELECTOR).forEach((section) => {
