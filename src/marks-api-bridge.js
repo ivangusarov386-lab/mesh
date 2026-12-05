@@ -10,6 +10,7 @@
 
 (() => {
   const SOURCE = "mesh-helper-marks-hook";
+  const perf = window.__MESH_HELPER_PERFORMANCE__;
 
   if (window.__meshHelperBridgeInstalled) return;
   window.__meshHelperBridgeInstalled = true;
@@ -59,9 +60,14 @@
       if (commentRequests.size >= 4) return Promise.resolve({ status: "unavailable", reason: "C13" });
       return new Promise((resolve) => {
         const requestId = `comments-${Date.now()}-${++commentSequence}`;
-        const timer = setTimeout(() => { commentRequests.delete(requestId); resolve({ status: "unavailable", reason: "C11" }); }, 1500);
-        commentRequests.set(requestId, { resolve, timer, context: commentPageContext() });
-        window.postMessage({ source: SOURCE, type: "lesson-comments-request", version: 1, requestId, subject: "физическая культура" }, location.origin);
+        const startedAt = perf?.now();
+        const timer = setTimeout(() => {
+          commentRequests.delete(requestId);
+          perf?.span("comments_bridge", "comments", "timeout", startedAt);
+          resolve({ status: "unavailable", reason: "C11" });
+        }, 1500);
+        commentRequests.set(requestId, { resolve, timer, context: commentPageContext(), startedAt, measure: perf?.active === true });
+        window.postMessage({ source: SOURCE, type: "lesson-comments-request", version: 1, requestId, subject: "физическая культура", ...(perf?.active ? { measure: true } : {}) }, location.origin);
       });
     }
   });
@@ -230,7 +236,8 @@
     return [...map.values()];
   }
 
-  function storeApiResponse(url, payload, meta) {
+  function storeApiResponse(url, payload, meta, diagnosticPayload = payload) {
+    const startedAt = perf?.now();
     const store = ensureApiStore();
     const kind = apiKindFromUrl(url);
     const list = extractList(payload);
@@ -245,6 +252,7 @@
       store[kind] = mergeList(store[kind], list, kind);
     }
 
+    perf?.response(kind, diagnosticPayload, list.length, startedAt);
     window.dispatchEvent(new CustomEvent("mesh-helper-api-updated", {
       detail: {
         kind,
@@ -282,8 +290,8 @@
     return stats;
   }
 
-  function publishMarks(marks, meta) {
-    storeApiResponse(meta?.url, marks, meta);
+  function publishMarks(marks, meta, diagnosticPayload = marks) {
+    storeApiResponse(meta?.url, marks, meta, diagnosticPayload);
     const store = ensureApiStore();
     const allMarks = Array.isArray(store.marks) && store.marks.length ? store.marks : marks;
     const stats = buildStats(allMarks);
@@ -314,11 +322,21 @@
       if (!request) return;
       commentRequests.delete(data.requestId);
       clearTimeout(request.timer);
-      request.resolve(request.context === commentPageContext() ? validateCommentSnapshot(data.snapshot) : { status: "unavailable", reason: "C10" });
+      const snapshot = request.context === commentPageContext() ? validateCommentSnapshot(data.snapshot) : { status: "unavailable", reason: "C10" };
+      if (request.measure) {
+        const timing = data.timing;
+        if (Number.isFinite(timing?.startAt) && Number.isFinite(timing?.endAt)
+            && timing.startAt >= request.startedAt - 5 && timing.endAt >= timing.startAt && timing.endAt <= perf.now() + 5) {
+          perf.interval("comments_read", "comments", snapshot.status === "partial" ? "partial" : "unavailable",
+            timing.startAt, timing.endAt);
+        }
+        perf.span("comments_bridge", "comments", snapshot.status === "partial" ? "partial" : "unavailable", request.startedAt);
+      }
+      request.resolve(snapshot);
       return;
     }
 
-    if (data.type === "marks-response") publishMarks(extractMarks(data.payload), { url: data.url, at: data.at });
+    if (data.type === "marks-response") publishMarks(extractMarks(data.payload), { url: data.url, at: data.at }, data.payload);
     if (data.type === "api-response") storeApiResponse(data.url, data.payload, { url: data.url, at: data.at });
     if (data.type === "marks-mutated") {
       console.log("[МЭШ помощник][bridge] изменение marks, жду refresh", data.url);

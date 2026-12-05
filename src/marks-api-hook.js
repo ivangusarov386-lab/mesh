@@ -108,7 +108,10 @@
   window.addEventListener("message", (event) => {
     const data = event.data;
     if (event.source !== window || event.origin !== location.origin || data?.source !== SOURCE || data.type !== "lesson-comments-request" || data.version !== 1 || typeof data.requestId !== "string" || data.requestId.length > 100 || data.subject !== "физическая культура") return;
-    window.postMessage({ source: SOURCE, type: "lesson-comments-response", version: 1, requestId: data.requestId, snapshot: readLessonComments() }, location.origin);
+    const startAt = data.measure === true ? performance.timeOrigin + performance.now() : null;
+    const snapshot = readLessonComments();
+    const timing = startAt === null ? {} : { timing: { startAt, endAt: performance.timeOrigin + performance.now() } };
+    window.postMessage({ source: SOURCE, type: "lesson-comments-response", version: 1, requestId: data.requestId, snapshot, ...timing }, location.origin);
   });
 
   function normalizeUrl(input) {

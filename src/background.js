@@ -1,3 +1,6 @@
+importScripts("collector-performance.js");
+const teacherPerformance = globalThis.__MESH_HELPER_PERFORMANCE__;
+
 // ==========================================================
 //  МЭШ – Помощник учителя
 //  Background service worker (эксперимент)
@@ -40,7 +43,12 @@ async function startBackgroundBatch(journals, exportKind, storageKey) {
     currentIndex: 0,
     results: {}
   };
+  if (key === DEFAULT_STORAGE_KEY && kind !== "admin") {
+    const runId = await teacherPerformance.begin(journals.length);
+    if (runId) batch.performanceRunId = runId;
+  }
   await chrome.storage.local.set({ [key]: batch });
+  await teacherPerformance.navigation(batch, 0);
   const tab = await chrome.tabs.create({ url: journalUrl(journals[0], kind), active: false });
   const fresh = await getBatch(key);
   if (fresh && fresh.status === "running") {
@@ -60,12 +68,14 @@ async function advanceBackgroundBatch(tabId, storageKey) {
   }
 
   const nextItem = batch.queue[batch.currentIndex];
+  if (tabId && nextItem) await teacherPerformance.navigation(batch, batch.currentIndex);
   if (tabId && nextItem) chrome.tabs.update(tabId, { url: journalUrl(nextItem, batch.exportKind) }).catch(() => {});
 }
 
 async function stopBackgroundBatch(storageKey) {
   const key = storageKey || DEFAULT_STORAGE_KEY;
   const batch = await getBatch(key);
+  if (key === DEFAULT_STORAGE_KEY) await teacherPerformance.stop(batch);
   if (batch?.tabId) chrome.tabs.remove(batch.tabId).catch(() => {});
 }
 

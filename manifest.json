@@ -32,6 +32,7 @@
         "https://school.mos.ru/*"
       ],
       "js": [
+        "src/collector-performance.js",
         "src/marks-api-bridge.js"
       ],
       "run_at": "document_start"

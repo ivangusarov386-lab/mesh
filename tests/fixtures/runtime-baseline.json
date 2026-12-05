@@ -1,12 +1,12 @@
 {
   "commit": "2e576c4d76a4093fc49bec3d5bf169b71b01ff74",
   "files": {
-    "manifest.json": "945ccce7b91d1f4e45059f3321f62c28d3a66cca6225f54d0e542f8f206695ff",
+    "manifest.json": "c81a006f2d2d5cde2cc07a46f4f73320daa70aba9b5d8614fecb0481965dd6cc",
     "src/admin-collector.js": "fa1478af2289802c38b6fae1fe9cbbf2358fa0b204f44bddd5aa7a7b3857f8ea",
     "src/admin-drawer.css": "53ff6506f782caf7af3c44671cf15e54374808ac6867ca994b093859b90154d4",
     "src/admin-drawer.js": "eb5c38857b8e1fe09bb0edb13a75e3c62f19b97b75f0cb010a6ad955989158c9",
-    "src/background.js": "0a0297947132f4fc74ea49eea10121b89e4765c65abf2aba2aad6743fa0ba80b",
-    "src/class-auto-loader.js": "9cf3da2203506c0e826538a623932c9fc16a58ac684ebabc89bdc695f847f28f",
+    "src/background.js": "6c2953c501a81ec26e1e3eac6891ff2aedbdb5a3ae6e89c38b38deb155bd2e2a",
+    "src/class-auto-loader.js": "56e374142f483a55c5cad3d38fe4c247440f26bebec066fd8afb81ff8c74f815",
     "src/class-panel.css": "a247106610e696768326211686d0d7f00a92a01f6db439296b6d795899f12ce7",
     "src/class-workbook.js": "0750359fa82442faff7689b8820daa285e419748d4bec87400c12a4911463fc1",
     "src/clean-panel.js": "80e02e71965282b62a91c5cc156a40446786f133b1967c6b21f04f8d5178fd42",
@@ -16,8 +16,8 @@
     "src/highlight-toggle.js": "fad2c7552537f2df1e3db827f7533ac766b74f573baff28e277aa3f15a763bd9",
     "src/homework-check-drawer.js": "74a950a6bc5e251e16026a2449802aa986dce53938a03c3cd9f64f4063cd11cd",
     "src/hybrid-counter.js": "65adb35ba9aeff62e1c8798f944043399ab377d13f2a1469842cf08e0bc543ce",
-    "src/marks-api-bridge.js": "02aad1b4bf5784ee9c9f93bead67a034db340b6138b62a655e030ef545fee0a3",
-    "src/marks-api-hook.js": "d7c87890a6b9d79fe74daf68b259a96677acb4742a9de0ca11f06e84118054fb",
+    "src/marks-api-bridge.js": "0c886769c262e4c88e1118d1d5fe45fa985d1c095e08819b43ccf2846ca7c456",
+    "src/marks-api-hook.js": "90d544e6d540e0ac48950a2502ca7ea138e73280fbc891312a2b3791b7272966",
     "src/memo.css": "9675d84eb747194fbbbf72691752ed690942680a2894b6c229c22d10bafdbdd5",
     "src/memo.html": "0aacc2cff7d5ef7feb221ed4d37108762537cd51406f284fa01268fe02c239d3",
     "src/memo.js": "291b7af5138d853f42db38c608e153f35785b60a869e163b45d83b866f3ab0d9",
@@ -25,8 +25,9 @@
     "src/notes-panel.js": "26cde58d50279aa0ef32efa36b11d89a8707d1579d5de42359d8afe778b16657",
     "src/panel-shell.js": "193cead86020f9f94176b01c6fb48de294436aed8d11b3c2df9c2904c5f9d313",
     "src/panel-tokens.css": "9a2537b858c561a8eaf97ecb3de61c00fdad7fd6a574ec824a2659c23af9d9c0",
-    "src/panel.css": "d4f34c6ff304d8fc937f1023201c41c716a38a590efdd409aec95b36ab3bb624"
+    "src/panel.css": "d4f34c6ff304d8fc937f1023201c41c716a38a590efdd409aec95b36ab3bb624",
+    "src/collector-performance.js": "88fd546b9a579a33e4c9920101355089a8131904c028295d9cf771fff4d9b16e"
   },
-  "baseCommit": "c4d6b6c39c3b2358dca44ad773de09580800dea9",
-  "updateReason": "Authorized 2026-12-04 dual test-attribute compatibility. Reviewed changes in seven JS modules, plus unavailable-student feedback. The remaining 18 runtime files, including manifest, retain their hashes."
+  "baseCommit": "16790c11558f4e5e6f8bdc13c961c1f145a32de2",
+  "updateReason": "Authorized opt-in teacher collector performance diagnostics. New shared timing helper loaded before bridge and imported by worker. Reviewed instrumentation in worker, teacher collector, hook and bridge. Other runtime hashes preserved."
 }

@@ -28,6 +28,8 @@
   if (window.__meshHelperClassAutoLoaderInstalled) return;
   window.__meshHelperClassAutoLoaderInstalled = true;
 
+  const perf = window.__MESH_HELPER_PERFORMANCE__;
+  const collectorInitializedAt = perf?.now();
   const STORAGE_KEY = "meshHelperClassBatch";
   const LAST_PROBLEMS_KEY = "meshHelperLastProblems";
   const NAV_DELAY_MS = 900;
@@ -56,8 +58,10 @@
   }
 
   function setStorage(key, value) {
+    const startedAt = perf?.now();
     return new Promise((resolve) => {
       chrome.storage.local.set({ [key]: value }, () => {
+        if (key === STORAGE_KEY) perf?.span("storage", "batch", chrome.runtime.lastError ? "error" : "completed", startedAt);
         if (chrome.runtime.lastError) {
           console.error("[МЭШ помощник][class-auto-loader] ОШИБКА ЗАПИСИ в storage:", chrome.runtime.lastError.message);
         }
@@ -101,9 +105,13 @@
     return results;
   }
 
-  function navigateToIndex(batch, index) {
+  async function navigateToIndex(batch, index) {
     const item = batch.queue[index];
     if (!item) return;
+    if (batch.performanceRunId) {
+      await perf?.flush();
+      await perf?.navigation(batch, index);
+    }
     location.href = journalUrl(item.id);
   }
 
@@ -121,6 +129,8 @@
       currentIndex: 0,
       results: {}
     };
+    const runId = await perf?.start(journals.length);
+    if (runId) batch.performanceRunId = runId;
     await setStorage(STORAGE_KEY, batch);
     log(`Старт: ${journals.length} журналов в очереди. Перехожу к первому.`);
     navigateToIndex(batch, 0);
@@ -280,45 +290,64 @@
   }
 
   function waitForMarks() {
+    const startedAt = perf?.now();
     return new Promise((resolve) => {
       let done = false;
-      const finish = (found) => {
+      const finish = (found, reason) => {
         if (done) return;
         done = true;
         window.removeEventListener("mesh-helper-marks-updated", onUpdate);
+        perf?.span("wait_marks", "marks", reason, startedAt, { responseState: perf.state("marks") });
         resolve(found);
       };
-      const onUpdate = () => finish(true);
+      const onUpdate = () => finish(true, "event");
       window.addEventListener("mesh-helper-marks-updated", onUpdate);
       if (window.__MESH_HELPER_MARKS__?.loadedAt) {
-        finish(true);
+        finish(true, "cached");
         return;
       }
-      setTimeout(() => finish(false), MARKS_WAIT_TIMEOUT_MS);
+      const timerStart = perf?.now();
+      setTimeout(() => {
+        perf?.timer("timer_timeout", "marks", timerStart, MARKS_WAIT_TIMEOUT_MS, !done);
+        finish(false, "timeout");
+      }, MARKS_WAIT_TIMEOUT_MS);
     });
   }
 
   function waitForApiKind(kind, fallbackMs = 4000) {
     const GRACE_MS = 1200;
     const FALLBACK_MS = fallbackMs;
+    const startedAt = perf?.now();
     return new Promise((resolve) => {
       let done = false;
-      const finish = () => {
+      const finish = reason => {
         if (done) return;
         done = true;
         window.removeEventListener("mesh-helper-api-updated", onUpdate);
+        perf?.span("wait_api", kind, reason, startedAt, { responseState: perf.state(kind) });
         resolve();
       };
+      const grace = (reason = "grace") => {
+        const timerStart = perf?.now();
+        setTimeout(() => {
+          perf?.timer("timer_grace", kind, timerStart, GRACE_MS, !done);
+          finish(reason);
+        }, GRACE_MS);
+      };
       const onUpdate = (event) => {
-        if (event?.detail?.kind === kind) setTimeout(finish, GRACE_MS);
+        if (event?.detail?.kind === kind) grace();
       };
       window.addEventListener("mesh-helper-api-updated", onUpdate);
       const current = window.__MESH_HELPER_API__?.[kind];
       if (Array.isArray(current) && current.length) {
-        setTimeout(finish, GRACE_MS);
+        grace("cached");
         return;
       }
-      setTimeout(finish, FALLBACK_MS);
+      const timerStart = perf?.now();
+      setTimeout(() => {
+        perf?.timer("timer_timeout", kind, timerStart, FALLBACK_MS, !done);
+        finish("timeout");
+      }, FALLBACK_MS);
     });
   }
 
@@ -992,6 +1021,20 @@
     return { ok: true, classes: classes.length, students: studentsTotal };
   }
 
+  async function measuredXlsx(exporter) {
+    const startedAt = perf?.now();
+    try {
+      const result = await exporter();
+      perf?.span("xlsx", "xlsx", result?.ok === false ? "unavailable" : "completed", startedAt, { journal: 0 });
+      return result;
+    } catch (error) {
+      perf?.span("xlsx", "xlsx", "error", startedAt, { journal: 0 });
+      throw error;
+    } finally {
+      if (perf?.active) await perf.flush();
+    }
+  }
+
   async function resumeIfRunning() {
     const batch = await getStorage(STORAGE_KEY);
     if (!batch || batch.status !== "running") return;
@@ -1000,6 +1043,10 @@
     const item = batch.queue[batch.currentIndex];
     if (!item || !journalId || String(item.id) !== String(journalId)) return;
 
+    if (batch.performanceRunId) await perf?.ready;
+    perf?.bind(batch);
+    perf?.event("collector_init", "page", "observed", collectorInitializedAt);
+    perf?.event("collector_resume", "page");
     item.status = "loading";
     await setStorage(STORAGE_KEY, batch);
 
@@ -1007,10 +1054,13 @@
 
     const freshCheck = await getStorage(STORAGE_KEY);
     if (!freshCheck || freshCheck.status !== "running") {
+      perf?.event("run_finish", "batch", "stopped");
+      if (perf?.active) await perf.flush();
       log("Сбор остановлен пользователем — не продолжаю.");
       return;
     }
 
+    const prepareStartedAt = perf?.now();
     const marks = found ? captureMarksForJournal(journalId) : [];
     const attendances = captureAttendances();
     const medicalRecommendations = captureMedicalRecommendations();
@@ -1020,14 +1070,20 @@
     mergeStudentProfiles(batch, profiles);
     const students = profiles.map((profile) => ({ id: getProfileId(profile), name: getProfileName(profile) })).filter((student) => student.id);
 
+    perf?.span("prepare_data", "batch", "completed", prepareStartedAt);
+    const commentsStartedAt = perf?.now();
     const lessonComments = await window.__MESH_HELPER_LESSON_COMMENTS__?.capture(item.text);
+    perf?.span("comments_capture", "comments", lessonComments?.status === "partial" ? "partial" :
+      lessonComments ? "unavailable" : "skipped", commentsStartedAt);
     if (currentJournalIdFromPath() !== journalId) return;
     if (lessonComments) {
       const afterComments = await getStorage(STORAGE_KEY);
       if (afterComments?.status !== "running" || afterComments.currentIndex !== batch.currentIndex) return;
     }
+    const resultStartedAt = perf?.now();
     item.status = found ? "done" : "empty";
     batch.results[journalId] = { text: item.text, classLabel: item.classLabel, count: marks.length, marks, attendances, medicalRecommendations, lessonDates, heldLessons, students, ...(lessonComments ? { lessonComments } : {}), capturedAt: Date.now() };
+    perf?.span("prepare_result", "batch", "completed", resultStartedAt);
     log(`${item.text}: ${found ? `поймано записей: ${marks.length}` : "таймаут, оценок не поймано"}`);
 
     const nextIndex = batch.currentIndex + 1;
@@ -1040,23 +1096,32 @@
       log(`Готово. Журналов обработано: ${batch.queue.length}.`);
       if (batch.mode === "background") {
         if (batch.exportKind === "subject") {
-          await exportAllClassesWorkbook();
+          await measuredXlsx(exportAllClassesWorkbook);
         } else {
-          await exportWorkbook();
+          await measuredXlsx(exportWorkbook);
         }
+        perf?.event("run_finish", "batch", "completed");
+        if (perf?.active) await perf.flush();
         await notifyBackgroundAdvance();
         await clearBatch();
         log("Файл скачан автоматически, состояние сброшено — можно запускать заново.");
+      } else {
+        perf?.event("run_finish", "batch", "completed");
+        if (perf?.active) await perf.flush();
       }
       return;
     }
 
+    perf?.event("advance", "batch", "started");
+    if (perf?.active) await perf.flush();
     if (batch.mode === "background") {
       chrome.runtime.sendMessage({ source: "mesh-helper-background", type: "advance" });
       return;
     }
 
+    const navigationTimerStart = perf?.now();
     setTimeout(() => {
+      perf?.timer("timer_navigation", "page", navigationTimerStart, NAV_DELAY_MS, true);
       getStorage(STORAGE_KEY).then((fresh) => {
         if (fresh?.status === "running") navigateToIndex(fresh, nextIndex);
       });
@@ -1069,11 +1134,11 @@
     stopBatch,
     getResults,
     exportCsv,
-    exportWorkbook,
+    exportWorkbook: () => measuredXlsx(exportWorkbook),
     exportPerStudentZip,
     collectJournalsFromList,
     startAllClassesInBackground,
-    exportAllClassesWorkbook,
+    exportAllClassesWorkbook: () => measuredXlsx(exportAllClassesWorkbook),
     collectMyClassesPage,
     requestAllClassesFromAnyPage,
     prepareAllClassesList,
