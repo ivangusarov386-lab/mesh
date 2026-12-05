@@ -26,7 +26,7 @@
     "src/panel-shell.js": "193cead86020f9f94176b01c6fb48de294436aed8d11b3c2df9c2904c5f9d313",
     "src/panel-tokens.css": "9a2537b858c561a8eaf97ecb3de61c00fdad7fd6a574ec824a2659c23af9d9c0",
     "src/panel.css": "d4f34c6ff304d8fc937f1023201c41c716a38a590efdd409aec95b36ab3bb624",
-    "src/collector-performance.js": "88fd546b9a579a33e4c9920101355089a8131904c028295d9cf771fff4d9b16e"
+    "src/collector-performance.js": "8849fa8523b10d8bd10e59726323810a66d22a8a79ad5d69aaebd415c97ecd80"
   },
   "baseCommit": "16790c11558f4e5e6f8bdc13c961c1f145a32de2",
   "updateReason": "Authorized opt-in teacher collector performance diagnostics. New shared timing helper loaded before bridge and imported by worker. Reviewed instrumentation in worker, teacher collector, hook and bridge. Other runtime hashes preserved."

@@ -70,7 +70,7 @@
           if (report.rows.length >= MAX_ROWS) { report.truncated = true; break; }
           report.rows.push(row);
           keys.add(row.key);
-          if (row.phase === "run_finish") report.status = row.outcome;
+          if (row.phase === "run_finish" && report.status !== "completed") report.status = row.outcome;
         }
         const required = ["collector_init", "wait_marks", "prepare_data", "prepare_result", "storage"];
         report.missingJournals = [];
@@ -109,7 +109,9 @@
     interval(phase, kind, outcome, startAt, now(), extra);
   }
   function event(phase, kind = "page", outcome = "observed", at = now()) {
-    if (context) pending.push(row(phase, kind, outcome, at, at));
+    if (!context) return;
+    pending.push(row(phase, kind, outcome, at, at));
+    if (phase === "run_finish") context.finished = true;
   }
   function send(message) {
     return new Promise(resolve => {
@@ -264,7 +266,7 @@
     if (area !== "local" || !changes[ENABLED]) return;
     diagnosticsEnabled = changes[ENABLED].newValue === true;
     if (!diagnosticsEnabled) {
-      event("run_finish", "batch", "stopped");
+      if (context && !context.finished) event("run_finish", "batch", "stopped");
       void flush();
       context = null;
       pending = [];

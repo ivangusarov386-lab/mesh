@@ -330,3 +330,18 @@ test('events from another working tab are rejected for a background teacher run'
   assert.equal(accepted.ok, false);
   assert.equal(a.storage[reportKey].rows.length, 0);
 });
+
+test('disabling after completion preserves the finished report instead of marking it stopped', async () => {
+  const a = worker({ [enabledKey]: true });
+  const runId = await a.api.begin(1);
+  a.storage[batchKey] = { status: 'running', currentIndex: 0, performanceRunId: runId, queue: [{ id: '999999' }] };
+  const b = page(a);
+  await b.api.ready;
+  b.api.event('run_finish', 'batch', 'completed');
+  await b.api.flush();
+  b.handlers.storage({ [enabledKey]: { newValue: false } }, 'local');
+  assert.equal(a.storage[reportKey].status, 'completed');
+  assert.equal(a.storage[reportKey].rows.some(row => row.outcome === 'stopped'), false);
+  await a.api.append(runId, [event('late-stop', 1, { phase: 'run_finish', outcome: 'stopped' })]);
+  assert.equal(a.storage[reportKey].status, 'completed');
+});
