@@ -254,6 +254,8 @@ test('readiness includes in-flight required requests and refuses new required re
   store.start(waiting);
   complete(store, context);
   assert.equal(store.state(context).status, 'waiting');
+  assert.equal(store.sourceDiagnostics().marks.inFlightRequests, 1);
+  assert.ok(store.issues().some(issue => issue.code === 'VJE_REQUESTS_PENDING' && issue.source === 'marks'));
   store.accept(waiting);
   assert.equal(store.state(context).status, 'ready');
   store.snapshot(context);

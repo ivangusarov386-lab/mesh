@@ -24,6 +24,54 @@
     return "{" + Object.keys(record).sort().map(key => JSON.stringify(key) + ":" + stableRecord(record[key])).join(",") + "}";
   }
 
+  const headerKeys = ["pages", "pageSize", "totalEntries", "totalCount"];
+  const emptyHeaders = () => Object.fromEntries(headerKeys.map(key => [key, false]));
+  // Only numeric values and presence flags cross into diagnostics. Header text is never retained.
+  function paginationMetadata(packet, records) {
+    const raw = packet.pagination;
+    const headers = emptyHeaders();
+    const values = {};
+    const invalid = new Set(headerKeys.filter(key => Array.isArray(raw?.invalidHeaders) && raw.invalidHeaders.includes(key)));
+    for (const key of headerKeys) {
+      headers[key] = raw?.headers?.[key] === true;
+      const value = raw?.[key];
+      const maximum = key === "pages" ? 1000 : 100000;
+      const valid = Number.isSafeInteger(value) && value >= (key === "pageSize" ? 1 : 0) && value <= maximum;
+      values[key] = headers[key] && valid ? value : null;
+      if (headers[key] && !valid || !headers[key] && value != null) invalid.add(key);
+    }
+    // Compatibility with already-supported internal packets carrying X-Total-Count only.
+    if (!raw && packet.total != null) {
+      headers.totalCount = true;
+      if (Number.isSafeInteger(packet.total) && packet.total >= 0 && packet.total <= 100000) values.totalCount = packet.total;
+      else invalid.add("totalCount");
+    }
+    const total = values.totalEntries ?? values.totalCount ?? null;
+    const page = packet.scope?.page ?? 1;
+    const requestedSize = packet.scope?.perPage ?? null;
+    const size = values.pageSize ?? requestedSize;
+    const derivedPages = total !== null && Number.isSafeInteger(size) && size > 0 ? Math.ceil(total / size) || 1 : null;
+    const pages = values.pages ?? derivedPages;
+    const incompleteMesh = headers.totalEntries && !headers.totalCount && (!headers.pages || !headers.pageSize);
+    let error = null;
+    if (invalid.size) error = "VJE_PAGINATION_HEADER_INVALID";
+    else if (!Number.isInteger(page) || page < 1 || page > 1000 || derivedPages > 1000 ||
+        requestedSize !== null && (!Number.isInteger(requestedSize) || requestedSize < 1 || requestedSize > 100000)) error = "VJE_PAGINATION_INVALID";
+    else if (values.totalEntries !== null && values.totalCount !== null && values.totalEntries !== values.totalCount) error = "VJE_TOTAL_HEADERS_CONFLICT";
+    else if (values.pageSize !== null && requestedSize !== null && values.pageSize !== requestedSize) error = "VJE_PAGE_SIZE_MISMATCH";
+    else if (values.pages === 0 && total !== 0 || values.pages !== null && derivedPages !== null &&
+        !(total === 0 && [0, 1].includes(values.pages)) && values.pages !== derivedPages) error = "VJE_PAGE_COUNT_MISMATCH";
+    else if (pages !== null && page > Math.max(1, pages)) error = "VJE_PAGE_OUT_OF_RANGE";
+    else if (records && (size !== null && records.length > size || total !== null && records.length > total)) error = "VJE_PAGE_RECORD_COUNT_MISMATCH";
+    else if (records && total !== null && size !== null && pages !== null) {
+      const expected = total === 0 ? 0 : page < pages ? size : total - size * (pages - 1);
+      if (records.length !== expected) error = "VJE_PAGE_RECORD_COUNT_MISMATCH";
+    }
+    return { headers, values, invalidHeaders: [...invalid], total, page, size, pages, error,
+      proof: total !== null && !incompleteMesh,
+      reason: total === null ? "TOTAL_HEADER_MISSING" : incompleteMesh ? "MESH_HEADERS_INCOMPLETE" : null };
+  }
+
   class IsolatedJournalStore {
     constructor(runId) {
       this.runId = runId;
@@ -44,7 +92,9 @@
         required: [...requiredKinds], period: null,
       };
       for (const kind of [...requiredKinds, ...auxiliaryKinds]) {
-        context.sources[kind] = { status: "waiting", pages: new Map(), total: null, perPage: null, data: [] };
+        context.sources[kind] = { status: "waiting", pages: new Map(), total: null, perPage: null, pageCount: null, data: [],
+          mappingStatus: "waiting", mappingReason: "NO_RESPONSE", paginationStatus: "waiting", paginationReason: "NO_RESPONSE",
+          headers: emptyHeaders(), headerValues: {}, invalidHeaders: [], observedRecords: 0, observedTotal: null, observedPages: null, observedSize: null };
       }
       this.operations.set(context.operationId, context);
       this.current = context;
@@ -74,6 +124,33 @@
       this.changed();
       return "waiting";
     }
+    mapping(context, source, status, reason = null) {
+      source.mappingStatus = status;
+      source.mappingReason = reason;
+      if (status === "ambiguous") { context.mappingErrors++; this.mappingErrors++; }
+    }
+    paginationFailure(source, code) {
+      source.status = "error";
+      source.error = code;
+      source.paginationStatus = "error";
+      source.paginationReason = code;
+      this.changed();
+      return "error";
+    }
+    observePagination(source, meta, records, packet) {
+      source.headers = { ...meta.headers };
+      source.headerValues = meta.values;
+      source.invalidHeaders = [...new Set([...source.invalidHeaders, ...meta.invalidHeaders])];
+      source.observedRecords = records?.length ?? 0;
+      source.observedTotal = meta.total;
+      source.observedPages = meta.pages;
+      source.observedSize = meta.size;
+      const received = packet.status >= 200 && packet.status < 300 && packet.parsed !== false && records;
+      source.paginationStatus = meta.error ? "error" : !received ? "waiting" :
+        meta.proof && meta.page === 1 && meta.total === records.length && (meta.pages === null || meta.pages <= 1) ? "complete" : "partial";
+      source.paginationReason = meta.error || (!received ? "RESPONSE_UNAVAILABLE" :
+        source.paginationStatus === "complete" ? null : meta.reason || "MISSING_PAGES");
+    }
     accept(packet) {
       if (packet?.runId !== this.runId) return "foreign";
       const context = this.operations.get(packet.operationId);
@@ -98,8 +175,12 @@
         this.changed(); return "error";
       }
       if (source.status === "error") return "error";
+      const records = listFrom(packet.payload);
+      const meta = paginationMetadata(packet, records);
+      this.observePagination(source, meta, records, packet);
       if (packet.scope?.unrecognizedParameters) {
-        context.mappingErrors++; this.mappingErrors++; source.status = "partial";
+        this.mapping(context, source, "ambiguous", "UNRECOGNIZED_QUERY_PARAMETERS"); source.status = "partial";
+        if (meta.error) return this.paginationFailure(source, meta.error);
         this.changed(); return "ambiguous";
       }
       // Operation timing alone cannot establish ownership of an unscoped request.
@@ -108,6 +189,8 @@
       if (Array.isArray(groups) && groups.length === 0 && ["lessonComments", "medicalRecommendations"].includes(packet.kind)) {
         const dependencies = packet.kind === "lessonComments" ? ["marks"] : ["marks", "studentProfiles"];
         if (dependencies.some(kind => !["empty", "nonempty"].includes(context.sources[kind].status))) {
+          this.mapping(context, source, "pending", "DEPENDENCY_NOT_READY");
+          if (meta.error) return this.paginationFailure(source, meta.error);
           if (context.pending.size >= 8) { context.fatal = "VJE_UNASSIGNED_LIMIT"; this.changed(); return "error"; }
           context.pending.set(packet.requestId, structuredClone(packet));
           source.status = "partial";
@@ -127,22 +210,28 @@
         }
       }
       if (!belongs) {
-        this.mappingErrors++;
-        context.mappingErrors++;
+        const reason = Array.isArray(groups) && groups.length > 1 ? "MULTIPLE_GROUPS" :
+          groups?.length === 1 ? "GROUP_MISMATCH" : packet.kind === "lessonComments" ? "LESSON_RELATION_UNCONFIRMED" :
+          packet.kind === "medicalRecommendations" ? "ROSTER_PERIOD_UNCONFIRMED" : "GROUP_NOT_PROVEN";
+        this.mapping(context, source, "ambiguous", reason);
         source.status = "partial";
+        if (meta.error) return this.paginationFailure(source, meta.error);
         this.changed();
         return "ambiguous";
       }
+      this.mapping(context, source, "matched");
       if (packet.kind === "marks" && packet.scope.dateFrom && packet.scope.dateTo) {
         const nextPeriod = { from: packet.scope.dateFrom, to: packet.scope.dateTo };
         if (context.period && (context.period.from !== nextPeriod.from || context.period.to !== nextPeriod.to)) {
-          context.fatal = "VJE_PERIOD_CHANGED"; this.changed(); return "error";
+          this.mapping(context, source, "error", "PERIOD_CHANGED");
+          source.status = "error"; source.error = context.fatal = "VJE_PERIOD_CHANGED"; this.changed(); return "error";
         }
         context.period = nextPeriod;
       }
       if (packet.kind === "marks" && packet.scope.subjectId != null) {
         const subjectId = id(packet.scope.subjectId);
         if (!subjectId || (context.subjectId && context.subjectId !== subjectId)) {
+          this.mapping(context, source, "error", "SUBJECT_MISMATCH");
           source.status = "error"; source.error = "VJE_SUBJECT_MISMATCH"; this.changed(); return "error";
         }
         context.subjectId = subjectId;
@@ -153,36 +242,38 @@
         this.changed();
         return "error";
       }
-      const records = listFrom(packet.payload);
       if (!records || records.length > 50000 || records.some(record => !record || typeof record !== "object")) {
         source.status = "error"; source.error = "VJE_RESPONSE_SHAPE"; this.changed(); return "error";
       }
       if (records.some(record => record.group_id != null && id(record.group_id) !== context.groupId)) {
+        this.mapping(context, source, "error", "RECORD_GROUP_MISMATCH");
         source.status = "error"; source.error = "VJE_RECORD_GROUP_MISMATCH"; this.changed(); return "error";
       }
       const filters = JSON.stringify(packet.scope.filters || null);
       if (source.filters !== undefined && source.filters !== filters) {
+        this.mapping(context, source, "error", "FILTER_CHANGED");
         source.status = "error"; source.error = "VJE_FILTER_CHANGED"; this.changed(); return "error";
       }
+      if (meta.error) return this.paginationFailure(source, meta.error);
       source.filters = filters;
-      const page = packet.scope.page ?? 1;
-      const perPage = packet.scope.perPage ?? null;
-      if (!Number.isInteger(page) || page < 1 || page > 1000
-          || (perPage !== null && (!Number.isInteger(perPage) || perPage < 1))) {
-        source.status = "error"; source.error = "VJE_PAGINATION_INVALID"; this.changed(); return "error";
-      }
+      const page = meta.page;
+      const perPage = meta.size;
       if (source.perPage !== null && perPage !== source.perPage) {
-        source.status = "error"; source.error = "VJE_PAGINATION_CHANGED"; this.changed(); return "error";
+        return this.paginationFailure(source, "VJE_PAGINATION_CHANGED");
       }
-      source.perPage = perPage;
-      source.pages.set(page, structuredClone(records));
-      const total = packet.total;
-      if (Number.isInteger(total) && total >= 0 && total <= 100000) {
+      const total = meta.total;
+      if (total !== null) {
         if (source.total !== null && source.total !== total) {
-          source.status = "error"; source.error = "VJE_TOTAL_CHANGED"; this.changed(); return "error";
+          return this.paginationFailure(source, "VJE_TOTAL_CHANGED");
         }
         source.total = total;
       }
+      if (source.pageCount !== null && meta.pages !== null && source.pageCount !== meta.pages) {
+        return this.paginationFailure(source, "VJE_PAGE_COUNT_CHANGED");
+      }
+      source.pageCount = meta.pages ?? source.pageCount;
+      source.perPage = perPage;
+      source.pages.set(page, structuredClone(records));
       const distinct = new Map();
       for (const [pageNumber, rows] of [...source.pages].sort((a, b) => a[0] - b[0])) {
         for (const [index, record] of rows.entries()) {
@@ -197,10 +288,15 @@
       }
       const pages = [...source.pages.keys()].sort((a, b) => a - b);
       const contiguous = pages.every((value, index) => value === index + 1);
-      const coverage = source.total !== null && source.data.length === source.total && contiguous;
+      const allPages = source.pageCount === null ? contiguous : contiguous && pages.length === Math.max(1, source.pageCount);
+      const coverage = meta.proof && source.total !== null && source.data.length === source.total && allPages;
       source.status = coverage ? (source.data.length ? "nonempty" : "empty") : "partial";
+      source.paginationStatus = coverage ? "complete" : "partial";
+      const received = [...source.pages.values()].reduce((sum, rows) => sum + rows.length, 0);
+      source.paginationReason = coverage ? null : meta.reason || (!allPages ? "MISSING_PAGES" :
+        received > source.data.length ? "DUPLICATE_RECORDS" : "RECORDS_MISSING");
       if (source.total !== null && source.data.length > source.total) {
-        source.status = "error"; source.error = "VJE_TOTAL_MISMATCH";
+        return this.paginationFailure(source, "VJE_TOTAL_MISMATCH");
       }
       if (["marks", "studentProfiles"].includes(packet.kind) && context.pending.size) {
         const deferred = [...context.pending.values()];
@@ -212,6 +308,43 @@
       }
       this.changed();
       return source.status;
+    }
+    sourceDiagnostics(context = this.current) {
+      if (!context) return {};
+      return Object.fromEntries(Object.entries(context.sources).map(([kind, source]) => [kind, {
+        status: source.status, required: context.required.includes(kind), expectedRecords: source.total ?? source.observedTotal,
+        receivedRecords: source.data.length, lastResponseRecords: source.observedRecords,
+        inFlightRequests: [...context.inFlight.values()].filter(value => value === kind).length,
+        expectedPages: source.pageCount ?? source.observedPages, receivedPages: source.pages.size,
+        pageSize: source.perPage ?? source.observedSize, headers: { ...source.headers }, headerValues: { ...source.headerValues }, invalidHeaders: [...source.invalidHeaders],
+        mappingStatus: source.mappingStatus, mappingReason: source.mappingReason,
+        paginationStatus: source.paginationStatus, paginationReason: source.paginationReason,
+        partialReasons: source.status === "partial" ? [
+          source.mappingStatus !== "matched" ? source.mappingReason : null,
+          source.paginationStatus !== "complete" ? source.paginationReason : null,
+        ].filter(Boolean) : [], error: source.error || null,
+      }]));
+    }
+    issues(context = this.current) {
+      if (!context) return [];
+      const issues = [];
+      for (const kind of context.required) {
+        const source = context.sources[kind];
+        if (["ambiguous", "error"].includes(source.mappingStatus)) issues.push({
+          source: kind, category: "mapping", code: source.mappingStatus === "error" && source.error ? source.error : "VJE_MAPPING_UNCONFIRMED", reason: source.mappingReason,
+        });
+        if (["partial", "error"].includes(source.paginationStatus)) issues.push({
+          source: kind, category: "pagination", code: source.paginationStatus === "error" ? source.paginationReason : "VJE_PAGINATION_UNCONFIRMED",
+          reason: source.paginationReason,
+        });
+        if (source.error && !issues.some(issue => issue.source === kind && issue.code === source.error)) issues.push({
+          source: kind, category: "response", code: source.error, reason: source.error,
+        });
+        if (source.status === "timeout") issues.push({ source: kind, category: "response", code: "VJE_RESPONSE_TIMEOUT", reason: "NO_RESPONSE" });
+        if (source.mappingStatus === "pending") issues.push({ source: kind, category: "dependency", code: "VJE_MAPPING_DEPENDENCY_PENDING", reason: source.mappingReason });
+        if ([...context.inFlight.values()].includes(kind)) issues.push({ source: kind, category: "response", code: "VJE_REQUESTS_PENDING", reason: "REQUESTS_PENDING" });
+      }
+      return issues;
     }
     state(context = this.current) {
       if (this.failure) return { status: "error", code: this.failure };
@@ -227,7 +360,11 @@
             const student = kind === "lessonComments" ? record.student_id :
               record.student_profile_id ?? record.studentProfileId ?? record.student_profile?.id ?? record.student?.id;
             return !students.has(id(student));
-          })) return { status: "error", code: "VJE_STUDENT_MISMATCH" };
+          })) {
+            this.mapping(context, context.sources[kind], "error", "STUDENT_MISMATCH");
+            context.sources[kind].status = "error"; context.sources[kind].error = "VJE_STUDENT_MISMATCH";
+            return { status: "error", code: "VJE_STUDENT_MISMATCH" };
+          }
         }
       }
       return { status: ready ? "ready" : "waiting" };
@@ -261,8 +398,13 @@
         const check = () => {
           if (signal?.aborted) return abort();
           const state = this.store.state(context);
-          if (state.status === "error") finish(codeError(state.code));
+          if (state.status === "error") finish(failure(state.code));
           else if (state.status === "ready") finish();
+        };
+        const failure = code => {
+          const error = codeError(code);
+          error.issues = this.store.issues(context);
+          return error;
         };
         this.store.listeners.add(check);
         signal?.addEventListener("abort", abort, { once: true });
@@ -270,9 +412,11 @@
           for (const kind of context.required) {
             if (context.sources[kind].status === "waiting") context.sources[kind].status = "timeout";
           }
-          const noCoverage = context.required.some(kind => context.sources[kind].status === "partial" && context.sources[kind].total === null);
-          finish(codeError(context.mappingErrors ? "VJE_MAPPING_UNCONFIRMED" :
-            noCoverage ? "VJE_PAGINATION_UNCONFIRMED" : "VJE_DATA_INCOMPLETE"));
+          const issues = this.store.issues(context);
+          const mapping = issues.some(issue => issue.category === "mapping");
+          const pagination = issues.some(issue => issue.category === "pagination");
+          finish(failure(mapping && pagination ? "VJE_READINESS_UNCONFIRMED" : mapping ? "VJE_MAPPING_UNCONFIRMED" :
+            pagination ? "VJE_PAGINATION_UNCONFIRMED" : "VJE_DATA_INCOMPLETE"));
         }, this.timeoutMs);
         check();
       });
@@ -302,6 +446,7 @@
         row.readyMs = this.now() - waitingAt;
         const sources = this.store.snapshot(context);
         row.sources = Object.fromEntries(context.required.map(kind => [kind, sources[kind].status]));
+        row.sourceDetails = this.store.sourceDiagnostics(context);
         const result = await this.capture(item, sources, signal);
         if (signal?.aborted) throw codeError("VJE_STOPPED");
         if (this.store.failure) throw codeError(this.store.failure);

@@ -289,6 +289,8 @@
           archive.shared = Object.fromEntries(activeStore.shared);
           report.lateResponses = activeStore.lateResponses;
           report.mappingErrors = activeStore.mappingErrors;
+          report.sourceDetails = activeStore.sourceDiagnostics();
+          report.issues = activeStore.issues();
           await persist({ [BATCH]: batch, [RESULTS]: archive, [REPORT]: report });
         },
         exportFile: async () => {
@@ -302,6 +304,8 @@
       report.totalMs = now() - batch.virtualRun.startedAt;
       report.lateResponses = activeStore.lateResponses;
       report.mappingErrors = activeStore.mappingErrors;
+      report.sourceDetails = activeStore.sourceDiagnostics();
+      report.issues = activeStore.issues();
       await persist({ [REPORT]: report, [RESULTS]: archive });
       chrome.runtime.sendMessage({ source: "mesh-helper-background", type: "virtual-complete",
         runId: batch.virtualRun.runId }, () => {});
@@ -317,12 +321,23 @@
         report.totalMs = now() - report.startedAt;
         report.lateResponses = activeStore?.lateResponses || 0;
         report.mappingErrors = activeStore?.mappingErrors || 0;
+        report.sourceDetails = activeStore?.sourceDiagnostics() || {};
+        report.issues = activeStore?.issues() || [];
+        for (const issue of report.issues) {
+          if (/^VJE_[A-Z_]+$/.test(issue.code) && !report.errors.includes(issue.code)) report.errors.push(issue.code);
+        }
         if (code === "VJE_DOCUMENT_RELOADED") {
           report.documentLoads = Math.max(2, report.documentLoads);
           report.reloads = report.documentLoads - 1;
         }
         const lastRow = report.journals?.at(-1);
-        if (lastRow && lastRow.status !== "saved") lastRow.status = report.status;
+        if (lastRow && lastRow.status !== "saved") {
+          lastRow.status = report.status;
+          lastRow.sourceDetails = report.sourceDetails;
+          lastRow.sources = Object.fromEntries(Object.entries(report.sourceDetails).map(([kind, source]) => [kind, source.status]));
+          lastRow.profiles = report.sourceDetails.studentProfiles?.receivedRecords || 0;
+          lastRow.marks = report.sourceDetails.marks?.receivedRecords || 0;
+        }
         report.sources = activeStore?.current ? Object.fromEntries(Object.entries(activeStore.current.sources)
           .map(([kind, source]) => [kind, source.status])) : {};
         await chrome.storage.local.set({ [REPORT]: report }).catch(() => {});

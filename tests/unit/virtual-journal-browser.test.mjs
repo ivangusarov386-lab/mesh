@@ -15,7 +15,7 @@ function configureHook(loaded, groupId, operationId) {
   loaded.listeners.get('message')({ source: loaded.window, origin: 'https://school.mos.ru', data: contextMessage(groupId, operationId) });
 }
 function response(payload) {
-  return { status: 200, headers: { get: () => String(payload.length) }, clone: () => ({ json: async () => payload }) };
+  return { status: 200, headers: { get: name => name.toLowerCase() === "x-total-count" ? String(payload.length) : null }, clone: () => ({ json: async () => payload }) };
 }
 
 test('fetch captures operation and query scope at initiation, including a late A response after switching to B', async () => {
@@ -83,7 +83,7 @@ test('XHR context is captured at send and reused XHR listeners cannot attribute 
     constructor() { this.listeners = {}; this.status = 200; this.responseText = '[]'; this.sends = 0; }
     open() {}
     send() { this.sends++; }
-    getResponseHeader() { return '0'; }
+    getResponseHeader(name) { return name.toLowerCase() === 'x-total-count' ? '0' : null; }
     addEventListener(name, callback) { (this.listeners[name] ||= []).push(callback); }
     emit(name) { for (const callback of this.listeners[name] || []) callback.call(this); }
   }

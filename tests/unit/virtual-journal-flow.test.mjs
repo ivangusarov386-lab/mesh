@@ -6,7 +6,7 @@ import { webcrypto } from 'node:crypto';
 
 // VM integration only. The fixture emulates the native application's requests,
 // not a real session, browser extension installation or production API.
-test('actual engine, hook, bridge and legacy exporter complete A → B → C through one worker-created document', { timeout: 5000 }, async () => {
+for (const mode of ['legacy', 'mesh', 'mixed-blockers']) test(`actual engine/hook/bridge/exporter: ${mode}, one worker-created document`, { timeout: 5000 }, async () => {
   const values = { meshHelperVirtualJournalEnabled: true };
   const changed = [];
   const runtime = [];
@@ -115,7 +115,10 @@ test('actual engine, hook, bridge and legacy exporter complete A → B → C thr
     const kind = url.pathname.split('/').at(-1);
     const payload = nativeData(groupId)[kind];
     if (kind === 'average_marks_overall' && groupId === '401') await new Promise(resolve => { deferA = resolve; });
-    return { status: 200, headers: { get: () => String(payload.length) }, clone: () => ({ json: async () => structuredClone(payload) }) };
+    const headers = kind === 'marks' && mode !== 'legacy' ? {
+      pages: '1', pagesize: '300', 'x-pagination-total-entries': String(payload.length),
+    } : mode === 'mixed-blockers' && kind === 'attendances' ? {} : { 'x-total-count': String(payload.length) };
+    return { status: 200, headers: { get: name => headers[name.toLowerCase()] ?? null }, clone: () => ({ json: async () => structuredClone(payload) }) };
   };
   function nativeLoad(groupId) {
     if (started.has(groupId)) return;
@@ -123,11 +126,18 @@ test('actual engine, hook, bridge and legacy exporter complete A → B → C thr
     for (const kind of Object.keys(nativeData(groupId))) {
       if (kind === 'average_marks_overall' && groupId !== '401') continue;
       const base = kind === 'schedule_items' ? 'plan' : 'core';
-      void doc.fetch(`/api/ej/${base}/teacher/v1/${kind}?group_ids=${groupId}&page=1&per_page=300`);
+      const unknown = mode === 'mixed-blockers' && kind === 'marks' ? '&fixture_unknown_parameter=true' : '';
+      void doc.fetch(`/api/ej/${base}/teacher/v1/${kind}?group_ids=${groupId}&page=1&per_page=300${unknown}`);
     }
   }
   for (const file of ['virtual-journal-model.js', 'virtual-journal-engine.js', 'marks-api-bridge.js', 'marks-api-hook.js', 'class-workbook.js']) {
     vm.runInContext(source(file), doc);
+  }
+  if (mode === 'mixed-blockers') {
+    const Parent = doc.__MESH_VIRTUAL_JOURNAL_MODEL__.DataReadinessController;
+    doc.__MESH_VIRTUAL_JOURNAL_MODEL__.DataReadinessController = class extends Parent {
+      constructor(store) { super(store, 10); } // test-only deadline; production remains 30 seconds
+    };
   }
   const workbooks = [];
   const workbook = doc.__MESH_HELPER_CLASS_WORKBOOK__;
@@ -137,9 +147,34 @@ test('actual engine, hook, bridge and legacy exporter complete A → B → C thr
   let finish;
   const finished = new Promise(resolve => { finish = resolve; });
   runtime.push(message => { if (message.type === 'virtual-complete') finish(); });
+  changed.push(changes => {
+    if (changes.meshHelperVirtualJournalDiagnostic?.newValue?.status === 'error') finish();
+  });
   vm.runInContext(source('class-auto-loader.js'), doc);
   await finished;
 
+  if (mode === 'mixed-blockers') {
+    const report = values.meshHelperVirtualJournalDiagnostic;
+    assert.equal(workbooks.length, 0);
+    assert.equal(report.status, 'error');
+    assert.ok(report.errors.includes('VJE_READINESS_UNCONFIRMED'));
+    assert.ok(report.errors.includes('VJE_MAPPING_UNCONFIRMED'));
+    assert.ok(report.errors.includes('VJE_PAGINATION_UNCONFIRMED'));
+    assert.equal(report.sourceDetails.marks.paginationStatus, 'complete');
+    assert.equal(report.sourceDetails.marks.mappingReason, 'UNRECOGNIZED_QUERY_PARAMETERS');
+    assert.equal(report.sourceDetails.marks.receivedRecords, 0);
+    assert.equal(report.sourceDetails.marks.lastResponseRecords, 1);
+    assert.equal(report.sourceDetails.attendances.mappingStatus, 'matched');
+    assert.equal(report.sourceDetails.attendances.paginationReason, 'TOTAL_HEADER_MISSING');
+    assert.ok(report.issues.some(i => i.category === 'mapping' && i.source === 'marks'));
+    assert.ok(report.issues.some(i => i.category === 'pagination' && i.source === 'attendances'));
+    assert.equal(report.journals[0].sourceDetails.marks.mappingReason, 'UNRECOGNIZED_QUERY_PARAMETERS');
+    assert.equal(JSON.stringify(report).includes('Вымышленный'), false);
+    assert.equal(JSON.stringify(report).includes('200001'), false);
+    return;
+  }
+  assert.equal(values.meshHelperVirtualJournalDiagnostic.sourceDetails.marks.paginationStatus, 'complete');
+  assert.equal(values.meshHelperVirtualJournalDiagnostic.sourceDetails.marks.headers.totalEntries, mode === 'mesh');
   assert.equal(tabs.created, 1);
   assert.equal(tabs.updated, 0);
   assert.equal(calls, 16); // only fixture-initiated native requests

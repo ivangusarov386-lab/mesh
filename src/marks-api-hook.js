@@ -185,10 +185,26 @@
     } catch { return null; }
   }
 
-  function postVirtual(request, status, payload, parsed, total = null) {
+  function readPaginationHeaders(get) {
+    const names = { pages: "pages", pageSize: "pagesize", totalEntries: "x-pagination-total-entries", totalCount: "x-total-count" };
+    const pagination = { headers: {}, invalidHeaders: [] };
+    for (const [key, name] of Object.entries(names)) {
+      let raw;
+      try { raw = get(name); }
+      catch { pagination.invalidHeaders.push(key); }
+      pagination.headers[key] = raw != null;
+      const value = typeof raw === "string" ? raw.trim() : null;
+      pagination[key] = value !== null && /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
+      if (raw != null && pagination[key] === null) pagination.invalidHeaders.push(key);
+    }
+    return pagination;
+  }
+
+  function postVirtual(request, status, payload, parsed, pagination = null) {
     if (!request) return;
     window.postMessage({ source: "mesh-helper-vje", type: "response", version: 1,
-      ...request, status, payload, parsed, total }, location.origin);
+      ...request, status, payload, parsed, pagination,
+      total: pagination?.totalEntries ?? pagination?.totalCount ?? null }, location.origin);
   }
 
   function normalizeUrl(input) {
@@ -269,14 +285,13 @@
         postVirtual(request, response?.status || 0, null, false);
         return;
       }
-      const totalHeader = request ? response.headers?.get?.("x-total-count") : null;
-      const total = /^\d+$/.test(totalHeader || "") && Number.isSafeInteger(Number(totalHeader)) ? Number(totalHeader) : null;
+      const pagination = request ? readPaginationHeaders(name => response.headers?.get?.(name)) : null;
       response.clone().json().then(payload => {
-        postVirtual(request, response.status, payload, true, total);
+        postVirtual(request, response.status, payload, true, pagination);
         if (kind === "marks") postMarks(url, payload, request);
         else if (kind === "api") post("api-response", url, payload, request);
         else if (kind === "mutation") postMutation(url, payload);
-      }).catch(() => postVirtual(request, response.status, null, false));
+      }).catch(() => postVirtual(request, response.status, null, false, pagination));
     } catch { postVirtual(request, response?.status || 0, null, false); }
   }
 
@@ -318,23 +333,23 @@
       if (!isTargetUrl(this.__meshHelperUrl) && !request) return originalSend.apply(this, arguments);
       if (request) window.postMessage({ source: "mesh-helper-vje", type: "request-start", version: 1, ...request }, location.origin);
       this.__meshHelperVirtualRequestId = request?.requestId || null;
-      const virtualResult = (status, payload, parsed, total = null) => {
-        if (request && this.__meshHelperVirtualRequestId === request.requestId) postVirtual(request, status, payload, parsed, total);
+      const virtualResult = (status, payload, parsed, pagination = null) => {
+        if (request && this.__meshHelperVirtualRequestId === request.requestId) postVirtual(request, status, payload, parsed, pagination);
       };
       this.addEventListener("load", function () {
         const url = this.__meshHelperUrl;
         const method = this.__meshHelperMethod || "GET";
+        let pagination = null;
         try {
           if (this.status >= 400) { virtualResult(this.status, null, false); return; }
+          pagination = request ? readPaginationHeaders(name => this.getResponseHeader?.(name)) : null;
           const payload = this.responseText ? JSON.parse(this.responseText) : {};
-          const totalHeader = request ? this.getResponseHeader?.("x-total-count") : null;
-          const total = /^\d+$/.test(totalHeader || "") && Number.isSafeInteger(Number(totalHeader)) ? Number(totalHeader) : null;
-          virtualResult(this.status, payload, true, total);
+          virtualResult(this.status, payload, true, pagination);
           if (!isTargetUrl(url)) return;
           if (isMarksListUrl(url) && method === "GET") postMarks(url, payload, request);
           else if (method === "GET" && isExtraApiUrl(url)) post("api-response", url, payload, request);
           else if (method !== "GET" && isAnyMarksUrl(url)) postMutation(url, payload);
-        } catch { virtualResult(this.status, null, false); }
+        } catch { virtualResult(this.status, null, false, pagination); }
       });
       if (request) {
         this.addEventListener("error", () => virtualResult(0, null, false));
