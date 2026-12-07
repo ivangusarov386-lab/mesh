@@ -1,0 +1,12 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>МЭШ — исследование A/B</title>
+<body style="font:14px sans-serif;min-width:500px;max-width:900px;padding:12px">
+<h1>Исследование A → B</h1>
+<p>Остановите обычный сбор, отключите другую копию расширения и обновите страницу МЭШ. При RESEARCH_HOOK_CONFLICT повторите эти действия.</p>
+<p>Откройте список журналов МЭШ и разверните нужные классы. A — прежний сборщик; B — штатный переключатель. Excel/CSV не выгружаются.</p>
+<label>Максимум журналов <input id="limit" type="number" min="1" max="100" value="3"></label>
+<button id="start">Начать сравнение</button><button id="stop">Остановить</button>
+<button id="read">Показать отчёт</button><button id="download">Скачать обезличенный JSON</button>
+<button id="clear">Удалить локальные данные исследования</button>
+<p id="status" role="status">Готово к запуску.</p>
+<p>Оба режима используют одну очередь и настройки. Совпадение не доказывает полноту. B наблюдает каждый журнал до 30 секунд; при 401/403 исследование останавливается.</p>
+<pre id="report" style="white-space:pre-wrap"></pre><script src="panel.js"></script></body></html>

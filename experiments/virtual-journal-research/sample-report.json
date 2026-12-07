@@ -1,0 +1,3049 @@
+{
+  "synthetic": true,
+  "environment": "Node VM fixtures",
+  "timers": "virtualized; not a browser benchmark",
+  "schema": 1,
+  "runId": "67f08887-a94d-4a4f-b9d2-6564b48f9144",
+  "startedAt": 1796676878166,
+  "status": "completed",
+  "assessment": "differences-observed",
+  "researchOnly": true,
+  "verifiedWorkingExport": false,
+  "completenessProvenByEquality": false,
+  "total": 2,
+  "totalMs": 101,
+  "periodConsistency": "matched",
+  "journals": [
+    {
+      "ordinal": 1,
+      "period": "matched",
+      "categories": {
+        "students": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "marks": {
+          "status": "different",
+          "a": 2,
+          "b": 1,
+          "onlyA": 1,
+          "onlyB": 0
+        },
+        "attendances": {
+          "status": "observed-match",
+          "a": 1,
+          "b": 1,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "schedule": {
+          "status": "observed-match",
+          "a": 1,
+          "b": 1,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "medicalRecommendations": {
+          "status": "unavailable",
+          "a": 1,
+          "b": null,
+          "onlyA": null,
+          "onlyB": null
+        },
+        "lessonComments": {
+          "status": "observed-match",
+          "a": 1,
+          "b": 1,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "commentExport": {
+          "status": "observed-match",
+          "a": 1,
+          "b": 1,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "calculations": {
+          "status": "unavailable",
+          "a": 2,
+          "b": null,
+          "onlyA": null,
+          "onlyB": null
+        },
+        "finalTables": {
+          "status": "unavailable",
+          "a": 5,
+          "b": null,
+          "onlyA": null,
+          "onlyB": null
+        },
+        "dom": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "stacked": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "domFinals": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "studentProfiles": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        }
+      },
+      "sources": {
+        "marks": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 2,
+            "accepted": 2,
+            "candidate": 2,
+            "observed": 2,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 2,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 2,
+              "accepted": 2,
+              "candidate": null,
+              "observed": 2,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 2,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ]
+        },
+        "studentProfiles": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 2,
+            "accepted": 2,
+            "candidate": 2,
+            "observed": 2,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 2,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 2,
+            "accepted": 2,
+            "candidate": 2,
+            "observed": 2,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 2,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 2,
+              "accepted": 2,
+              "candidate": null,
+              "observed": 2,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 2,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 2,
+              "accepted": 2,
+              "candidate": null,
+              "observed": 2,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 2,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ]
+        },
+        "attendances": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ]
+        },
+        "schedule": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ]
+        },
+        "medicalRecommendations": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "partial",
+            "mapping": "ambiguous",
+            "mappingReason": "UNRECOGNIZED_QUERY_PARAMETERS",
+            "completeness": "unconfirmed",
+            "completenessReason": "TOTAL_HEADER_MISSING",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [
+              "future_filter"
+            ],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": true,
+              "status": "partial",
+              "mapping": "ambiguous",
+              "mappingReason": "UNRECOGNIZED_QUERY_PARAMETERS",
+              "completeness": "unconfirmed",
+              "completenessReason": "TOTAL_HEADER_MISSING",
+              "expected": null,
+              "accepted": 0,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": null,
+              "pages": null,
+              "acceptedPages": 0,
+              "pending": 0,
+              "headerValues": {
+                "page": null,
+                "pages": null,
+                "pageSize": null,
+                "perPage": null,
+                "totalEntriesPlain": null,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": null,
+              "missingHeaders": [
+                "Page",
+                "Pages",
+                "Pagesize",
+                "Per-Page",
+                "Total-Entries",
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [
+                "future_filter"
+              ],
+              "error": null
+            }
+          ]
+        },
+        "homeworks": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        },
+        "homeworkAbsences": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        },
+        "lessonComments": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": false,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": false,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ]
+        },
+        "averageMarks": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        },
+        "physicalMedicalGroups": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        },
+        "periods": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "unavailable",
+            "mapping": "unavailable",
+            "mappingReason": null,
+            "completeness": "unavailable",
+            "completenessReason": null,
+            "expected": null,
+            "accepted": null,
+            "candidate": null,
+            "observed": null,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": null,
+            "pending": null,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "unavailable",
+            "mapping": "unavailable",
+            "mappingReason": null,
+            "completeness": "unavailable",
+            "completenessReason": null,
+            "expected": null,
+            "accepted": null,
+            "candidate": null,
+            "observed": null,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": null,
+            "pending": null,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        },
+        "attestationPeriods": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "unavailable",
+            "mapping": "unavailable",
+            "mappingReason": null,
+            "completeness": "unavailable",
+            "completenessReason": null,
+            "expected": null,
+            "accepted": null,
+            "candidate": null,
+            "observed": null,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": null,
+            "pending": null,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "unavailable",
+            "mapping": "unavailable",
+            "mappingReason": null,
+            "completeness": "unavailable",
+            "completenessReason": null,
+            "expected": null,
+            "accepted": null,
+            "candidate": null,
+            "observed": null,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": null,
+            "pending": null,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        }
+      },
+      "commentsApplicable": true,
+      "A": {
+        "status": "research-candidate",
+        "firstReadyMs": null,
+        "readyLost": false,
+        "durationMs": 16.72998046875,
+        "visibility": "active"
+      },
+      "B": {
+        "status": "research-candidate",
+        "firstReadyMs": null,
+        "readyLost": false,
+        "durationMs": 18.905517578125,
+        "visibility": "active"
+      },
+      "lateResponses": {
+        "A": 0,
+        "B": 0
+      },
+      "issues": [
+        "RESEARCH_OWNERSHIP_UNCONFIRMED",
+        "VJE_MAPPING_UNCONFIRMED",
+        "VJE_PAGINATION_UNCONFIRMED",
+        "RESEARCH_FINAL_CALC_UNAVAILABLE"
+      ],
+      "html": {
+        "A": {
+          "attributeCellsTestId": 2,
+          "attributeCellsLegacy": 2,
+          "uniqueMarkCells": 2,
+          "recognizedRows": 2,
+          "expectedRoster": 2
+        },
+        "B": {
+          "attributeCellsTestId": 2,
+          "attributeCellsLegacy": 2,
+          "uniqueMarkCells": 2,
+          "recognizedRows": 2,
+          "expectedRoster": 2
+        }
+      },
+      "hiddenCoverage": {
+        "status": "unconfirmed",
+        "reason": "STACKED_DOM_IS_NOT_FULL_HIDDEN_MARK_PROOF"
+      }
+    },
+    {
+      "ordinal": 2,
+      "period": "matched",
+      "categories": {
+        "students": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "marks": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "attendances": {
+          "status": "observed-match",
+          "a": 1,
+          "b": 1,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "schedule": {
+          "status": "unavailable",
+          "a": 1,
+          "b": null,
+          "onlyA": null,
+          "onlyB": null
+        },
+        "medicalRecommendations": {
+          "status": "observed-match",
+          "a": 1,
+          "b": 1,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "lessonComments": {
+          "status": "observed-match",
+          "a": 1,
+          "b": 1,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "commentExport": {
+          "status": "observed-match",
+          "a": 1,
+          "b": 1,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "calculations": {
+          "status": "unavailable",
+          "a": 2,
+          "b": null,
+          "onlyA": null,
+          "onlyB": null
+        },
+        "finalTables": {
+          "status": "unavailable",
+          "a": 5,
+          "b": null,
+          "onlyA": null,
+          "onlyB": null
+        },
+        "dom": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "stacked": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "domFinals": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        },
+        "studentProfiles": {
+          "status": "observed-match",
+          "a": 2,
+          "b": 2,
+          "onlyA": 0,
+          "onlyB": 0
+        }
+      },
+      "sources": {
+        "marks": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 2,
+            "accepted": 2,
+            "candidate": 2,
+            "observed": 2,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 2,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 2,
+            "accepted": 2,
+            "candidate": 2,
+            "observed": 2,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 2,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 2,
+              "accepted": 2,
+              "candidate": null,
+              "observed": 2,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 2,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 2,
+              "accepted": 2,
+              "candidate": null,
+              "observed": 2,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 2,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ]
+        },
+        "studentProfiles": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 2,
+            "accepted": 2,
+            "candidate": 2,
+            "observed": 2,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 2,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 2,
+            "accepted": 2,
+            "candidate": 2,
+            "observed": 2,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 2,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 2,
+              "accepted": 2,
+              "candidate": null,
+              "observed": 2,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 2,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 2,
+              "accepted": 2,
+              "candidate": null,
+              "observed": 2,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 2,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ]
+        },
+        "attendances": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ]
+        },
+        "schedule": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "error",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "error",
+            "completenessReason": "VJE_PAGINATION_HEADER_INVALID",
+            "expected": 1,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": null,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": "VJE_PAGINATION_HEADER_INVALID"
+          },
+          "observationsA": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": true,
+              "status": "error",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "error",
+              "completenessReason": "VJE_PAGINATION_HEADER_INVALID",
+              "expected": 1,
+              "accepted": 0,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 0,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": null,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": "VJE_PAGINATION_HEADER_INVALID"
+            }
+          ]
+        },
+        "medicalRecommendations": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": true,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ]
+        },
+        "homeworks": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        },
+        "homeworkAbsences": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        },
+        "lessonComments": {
+          "filters": "matched",
+          "A": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": true,
+            "status": "nonempty",
+            "mapping": "matched",
+            "mappingReason": null,
+            "completeness": "complete-by-total",
+            "completenessReason": null,
+            "expected": 1,
+            "accepted": 1,
+            "candidate": 1,
+            "observed": 1,
+            "requestedPageSize": 300,
+            "effectivePageSize": 300,
+            "pages": 1,
+            "acceptedPages": 1,
+            "pending": 0,
+            "headerValues": {
+              "page": 1,
+              "pages": 1,
+              "pageSize": 300,
+              "perPage": 300,
+              "totalEntriesPlain": 1,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": 1,
+            "responsePage": 1,
+            "missingHeaders": [
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [
+            {
+              "required": false,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ],
+          "observationsB": [
+            {
+              "required": false,
+              "status": "nonempty",
+              "mapping": "matched",
+              "mappingReason": null,
+              "completeness": "complete-by-total",
+              "completenessReason": null,
+              "expected": 1,
+              "accepted": 1,
+              "candidate": null,
+              "observed": 1,
+              "requestedPageSize": 300,
+              "effectivePageSize": 300,
+              "pages": 1,
+              "acceptedPages": 1,
+              "pending": 0,
+              "headerValues": {
+                "page": 1,
+                "pages": 1,
+                "pageSize": 300,
+                "perPage": 300,
+                "totalEntriesPlain": 1,
+                "totalEntries": null,
+                "totalCount": null
+              },
+              "requestedPage": 1,
+              "responsePage": 1,
+              "missingHeaders": [
+                "X-Pagination-Total-Entries",
+                "X-Total-Count"
+              ],
+              "unknownParameters": [],
+              "error": null
+            }
+          ]
+        },
+        "averageMarks": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        },
+        "physicalMedicalGroups": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "waiting",
+            "mapping": "waiting",
+            "mappingReason": "NO_RESPONSE",
+            "completeness": "unconfirmed",
+            "completenessReason": "NO_RESPONSE",
+            "expected": null,
+            "accepted": 0,
+            "candidate": null,
+            "observed": 0,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": 0,
+            "pending": 0,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        },
+        "periods": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "unavailable",
+            "mapping": "unavailable",
+            "mappingReason": null,
+            "completeness": "unavailable",
+            "completenessReason": null,
+            "expected": null,
+            "accepted": null,
+            "candidate": null,
+            "observed": null,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": null,
+            "pending": null,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "unavailable",
+            "mapping": "unavailable",
+            "mappingReason": null,
+            "completeness": "unavailable",
+            "completenessReason": null,
+            "expected": null,
+            "accepted": null,
+            "candidate": null,
+            "observed": null,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": null,
+            "pending": null,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        },
+        "attestationPeriods": {
+          "filters": "unconfirmed",
+          "A": {
+            "required": false,
+            "status": "unavailable",
+            "mapping": "unavailable",
+            "mappingReason": null,
+            "completeness": "unavailable",
+            "completenessReason": null,
+            "expected": null,
+            "accepted": null,
+            "candidate": null,
+            "observed": null,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": null,
+            "pending": null,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "B": {
+            "required": false,
+            "status": "unavailable",
+            "mapping": "unavailable",
+            "mappingReason": null,
+            "completeness": "unavailable",
+            "completenessReason": null,
+            "expected": null,
+            "accepted": null,
+            "candidate": null,
+            "observed": null,
+            "requestedPageSize": null,
+            "effectivePageSize": null,
+            "pages": null,
+            "acceptedPages": null,
+            "pending": null,
+            "headerValues": {
+              "page": null,
+              "pages": null,
+              "pageSize": null,
+              "perPage": null,
+              "totalEntriesPlain": null,
+              "totalEntries": null,
+              "totalCount": null
+            },
+            "requestedPage": null,
+            "responsePage": null,
+            "missingHeaders": [
+              "Page",
+              "Pages",
+              "Pagesize",
+              "Per-Page",
+              "Total-Entries",
+              "X-Pagination-Total-Entries",
+              "X-Total-Count"
+            ],
+            "unknownParameters": [],
+            "error": null
+          },
+          "observationsA": [],
+          "observationsB": []
+        }
+      },
+      "commentsApplicable": true,
+      "A": {
+        "status": "research-candidate",
+        "firstReadyMs": null,
+        "readyLost": false,
+        "durationMs": 16.396728515625,
+        "visibility": "active"
+      },
+      "B": {
+        "status": "research-candidate",
+        "firstReadyMs": null,
+        "readyLost": false,
+        "durationMs": 14.041748046875,
+        "visibility": "active"
+      },
+      "lateResponses": {
+        "A": 0,
+        "B": 0
+      },
+      "issues": [
+        "VJE_PAGINATION_HEADER_INVALID",
+        "RESEARCH_FINAL_CALC_UNAVAILABLE"
+      ],
+      "html": {
+        "A": {
+          "attributeCellsTestId": 2,
+          "attributeCellsLegacy": 2,
+          "uniqueMarkCells": 2,
+          "recognizedRows": 2,
+          "expectedRoster": 2
+        },
+        "B": {
+          "attributeCellsTestId": 2,
+          "attributeCellsLegacy": 2,
+          "uniqueMarkCells": 2,
+          "recognizedRows": 2,
+          "expectedRoster": 2
+        }
+      },
+      "hiddenCoverage": {
+        "status": "unconfirmed",
+        "reason": "STACKED_DOM_IS_NOT_FULL_HIDDEN_MARK_PROOF"
+      }
+    }
+  ],
+  "captureStartCoverage": "unconfirmed",
+  "captureGapsObserved": 0,
+  "networkStatuses": {},
+  "modes": {
+    "A": {
+      "documents": 2,
+      "durationMs": 49,
+      "snapshots": 2
+    },
+    "B": {
+      "documents": 1,
+      "durationMs": 45,
+      "snapshots": 2
+    }
+  },
+  "reasons": [],
+  "observationMs": 30000,
+  "finalTableCalculationMs": 7,
+  "settingsStable": true
+}
