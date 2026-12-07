@@ -159,28 +159,43 @@
       };
       const ids = key => url.searchParams.getAll(key).flatMap(value => value.split(","));
       const date = value => {
-        if (!value) return null;
+        if (typeof value !== "string") return null;
         const parts = value.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
         const iso = parts ? parts[3] + "-" + parts[2].padStart(2, "0") + "-" + parts[1].padStart(2, "0") : value;
-        return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : null;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+        const [year, month, day] = iso.split("-").map(Number);
+        const days = [31, year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        return year > 0 && month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1] ? iso : null;
       };
-      const from = url.searchParams.get("lesson_date_from") || url.searchParams.get("start_at") || url.searchParams.get("from");
-      const to = url.searchParams.get("lesson_date_to") || url.searchParams.get("stop_at") || url.searchParams.get("to");
+      const medical = kind === "medicalRecommendations";
+      const fromKeys = ["lesson_date_from", "start_at", "from", ...(medical ? ["start_date"] : [])];
+      const toKeys = ["lesson_date_to", "stop_at", "to", ...(medical ? ["end_date"] : [])];
+      const fromDates = fromKeys.flatMap(key => url.searchParams.getAll(key)).map(date);
+      const toDates = toKeys.flatMap(key => url.searchParams.getAll(key)).map(date);
+      const from = fromDates[0] ?? null, to = toDates[0] ?? null;
+      const dateIssue = [...fromDates, ...toDates].some(value => value === null) ? "INVALID_DATE_PARAMETERS" :
+        new Set(fromDates).size > 1 || new Set(toDates).size > 1 || from && to && from > to ? "CONFLICTING_DATE_PARAMETERS" :
+        medical && (fromDates.length > 0 || toDates.length > 0) && (!from || !to) ? "INCOMPLETE_DATE_PARAMETERS" : null;
+      const dateKeys = new Set([...fromKeys, ...toKeys]);
       const filterKeys = ["academic_year_id", "class_level_id", "class_unit_ids", "subject_id",
         "lesson_date_from", "lesson_date_to", "with_non_numeric_entries", "with_final_marks",
         "with_groups", "with_deleted", "with_transferred", "with_home_based_periods", "with_archived_groups",
         "with_group_class_subject_info", "with_course_calendar_info", "with_lesson_info", "with_rooms_info",
         "with_availability_info", "with_entries", "begin_date", "end_date", "ids",
-        "student_profile_ids", "schedule_lesson_ids", "start_at", "stop_at", "from", "to"];
+        "student_profile_ids", "schedule_lesson_ids", "start_at", "stop_at", "from", "to", ...(medical ? ["start_date"] : [])];
       const knownParameters = new Set([...filterKeys, "group_ids", "group_id", "group_id_list", "page", "per_page"]);
-      const unrecognizedParameters = [...url.searchParams.keys()].some(key => !knownParameters.has(key));
+      const unknownNames = [...new Set([...url.searchParams.keys()].filter(key => !knownParameters.has(key)))];
+      const unrecognizedParameters = unknownNames.length > 0;
+      const unrecognizedParameterNames = [...new Set(unknownNames.slice(0, 20)
+        .map(name => /^[a-z][a-z0-9_]{0,61}(?:\[\])?$/i.test(name) ? name : "unsupported_name"))];
       const filters = Object.fromEntries(filterKeys.filter(key => url.searchParams.has(key))
-        .map(key => [key, url.searchParams.getAll(key)]));
+        .map(key => [key, url.searchParams.getAll(key).map(value => dateKeys.has(key) ? date(value) : value)]));
       return {
         ...virtualContext, requestId: virtualContext.operationId + "." + (++virtualRequestSequence),
         kind, startedAt: performance.timeOrigin + performance.now(), scope: { groupIds: [...new Set(groups)], subjectId: url.searchParams.get("subject_id"),
           page: positive("page"), perPage: positive("per_page"), dictionaryId: dictionary?.[2] || null,
-          filters, unrecognizedParameters, lessonIds: ids("schedule_lesson_ids"), studentIds: ids("student_profile_ids"), dateFrom: date(from), dateTo: date(to) },
+          filters, unrecognizedParameters, unrecognizedParameterNames, unknownParametersTruncated: unknownNames.length > 20,
+          lessonIds: ids("schedule_lesson_ids"), studentIds: ids("student_profile_ids"), dateFrom: from, dateTo: to, dateIssue },
       };
     } catch { return null; }
   }

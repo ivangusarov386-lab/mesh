@@ -322,9 +322,13 @@
         report.lateResponses = activeStore?.lateResponses || 0;
         report.mappingErrors = activeStore?.mappingErrors || 0;
         report.sourceDetails = activeStore?.sourceDiagnostics() || {};
-        report.issues = activeStore?.issues() || [];
+        report.primaryError = code;
+        report.issues = (activeStore?.issues() || []).map(issue => ({ ...issue,
+          role: failure?.deadline !== true && ["VJE_REQUESTS_PENDING", "VJE_MAPPING_DEPENDENCY_PENDING"].includes(issue.code)
+            ? "interrupted-by-stop" : "blocker",
+        }));
         for (const issue of report.issues) {
-          if (/^VJE_[A-Z_]+$/.test(issue.code) && !report.errors.includes(issue.code)) report.errors.push(issue.code);
+          if (issue.role === "blocker" && /^VJE_[A-Z_]+$/.test(issue.code) && !report.errors.includes(issue.code)) report.errors.push(issue.code);
         }
         if (code === "VJE_DOCUMENT_RELOADED") {
           report.documentLoads = Math.max(2, report.documentLoads);
@@ -380,6 +384,7 @@
       const report = (await chrome.storage.local.get(REPORT))[REPORT];
       if (report?.runId !== batch.virtualRun.runId || !["starting", "running"].includes(report.status)) return;
       report.status = "stopped";
+      report.primaryError = "VJE_STOPPED";
       report.totalMs = now() - report.startedAt;
       if (!report.errors.includes("VJE_STOPPED")) report.errors.push("VJE_STOPPED");
       await chrome.storage.local.set({ [REPORT]: report });

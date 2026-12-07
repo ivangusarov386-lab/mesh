@@ -70,7 +70,6 @@ test('page retry replaces records and duplicate IDs across pages cannot prove co
 for (const [label, p, count, extra, code] of [
   ['two totals disagree', metadata({ pages: 1, pageSize: 300, totalEntries: 65, totalCount: 66 }), 65, {}, 'VJE_TOTAL_HEADERS_CONFLICT'],
   ['page count disagrees with total', mesh(65, 300, 2), 65, {}, 'VJE_PAGE_COUNT_MISMATCH'],
-  ['response/request size mismatch', mesh(65), 65, { scope: { groupIds: ['401'], page: 1, perPage: 100 } }, 'VJE_PAGE_SIZE_MISMATCH'],
   ['last page has too few records', mesh(65), 64, {}, 'VJE_PAGE_RECORD_COUNT_MISMATCH'],
   ['empty body with nonzero total', mesh(1), 0, {}, 'VJE_PAGE_RECORD_COUNT_MISMATCH'],
   ['records beyond zero total', mesh(0), 1, {}, 'VJE_PAGE_RECORD_COUNT_MISMATCH'],
@@ -227,4 +226,16 @@ test('a record ownership error does not hide a contradictory pagination header',
   assert.equal(d.receivedRecords, 0);
   assert.ok(f.store.issues().some(i => i.category === 'mapping'));
   assert.ok(f.store.issues().some(i => i.category === 'pagination'));
+});
+
+
+test('server-declared effective size can differ from requested size without invalidating a total proof', () => {
+  for (const requested of [100, 1000]) {
+    const f = fixture();
+    assert.equal(accept(f, 65, mesh(65), { scope: { groupIds: ['401'], page: 1, perPage: requested } }), 'nonempty');
+    const d = f.store.sourceDiagnostics().marks;
+    assert.equal(d.requestedPageSize, requested);
+    assert.equal(d.effectivePageSize, 300);
+    assert.equal(d.completenessStatus, 'complete-by-total');
+  }
 });

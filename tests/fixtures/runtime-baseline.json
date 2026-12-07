@@ -17,7 +17,7 @@
     "src/homework-check-drawer.js": "74a950a6bc5e251e16026a2449802aa986dce53938a03c3cd9f64f4063cd11cd",
     "src/hybrid-counter.js": "65adb35ba9aeff62e1c8798f944043399ab377d13f2a1469842cf08e0bc543ce",
     "src/marks-api-bridge.js": "eb71a6157fd88496121ff3d571f11720136e1c4d32a30873cbc5a0878f57975e",
-    "src/marks-api-hook.js": "5fe8168a20b1db41e21050239398c7810e21a96a1c487e27358de32f21989004",
+    "src/marks-api-hook.js": "70fea4c328af0485251514732cd598b4a15cddd580a1f4619971b71e0fc59876",
     "src/memo.css": "9675d84eb747194fbbbf72691752ed690942680a2894b6c229c22d10bafdbdd5",
     "src/memo.html": "0aacc2cff7d5ef7feb221ed4d37108762537cd51406f284fa01268fe02c239d3",
     "src/memo.js": "291b7af5138d853f42db38c608e153f35785b60a869e163b45d83b866f3ab0d9",
@@ -27,9 +27,9 @@
     "src/panel-tokens.css": "9a2537b858c561a8eaf97ecb3de61c00fdad7fd6a574ec824a2659c23af9d9c0",
     "src/panel.css": "d4f34c6ff304d8fc937f1023201c41c716a38a590efdd409aec95b36ab3bb624",
     "src/collector-performance.js": "8849fa8523b10d8bd10e59726323810a66d22a8a79ad5d69aaebd415c97ecd80",
-    "src/virtual-journal-engine.js": "80c7b6fc9efd0e3dbe912c3e0ef3da6471816cf33d65145b9709576dfe1268ed",
-    "src/virtual-journal-model.js": "cfa63d349d235426c5c8ec6b7a119c5b22e6a491e3fae79311e62985064b0ce2"
+    "src/virtual-journal-engine.js": "13438bdbe8eaf753da19aa895d5c7fd0e52e0e44ad61ad57568504cd17a938c0",
+    "src/virtual-journal-model.js": "d5304dac3900433c67ab249ee3917c1a7390b621edd7dddd8a383f16524b85ff"
   },
-  "baseCommit": "4510fd8dab3499c9300d9d31c99f47988a9e9ebf",
-  "updateReason": "Authorized experimental pagination correction: passive fetch/XHR support for observed MESH Pages, Pagesize, X-Pagination-Total-Entries, preserving X-Total-Count. Reviewed consistency/completeness checks and per-source anonymous mapping/pagination diagnostics. All other runtime files, manifest, old collector and business/export code preserved."
+  "baseCommit": "4c8cf78c8bce40ebb0be85bf7d5430463e25ca95",
+  "updateReason": "Authorized medical API correction: normalize start_date/end_date, diagnose unknown names without values, distinguish requested/effective sizes, implement guarded complete-by-pages with production semantics unconfirmed, preserve complete-by-total and ownership checks, distinguish primary stop from interrupted requests. Only hook, experimental model and diagnostics changed; old runtime, switcher, auth and exports preserved."
 }

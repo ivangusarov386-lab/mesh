@@ -6,7 +6,7 @@ import { webcrypto } from 'node:crypto';
 
 // VM integration only. The fixture emulates the native application's requests,
 // not a real session, browser extension installation or production API.
-for (const mode of ['legacy', 'mesh', 'mixed-blockers']) test(`actual engine/hook/bridge/exporter: ${mode}, one worker-created document`, { timeout: 5000 }, async () => {
+for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error']) test(`actual engine/hook/bridge/exporter: ${mode}, one worker-created document`, { timeout: 5000 }, async () => {
   const values = { meshHelperVirtualJournalEnabled: true };
   const changed = [];
   const runtime = [];
@@ -114,8 +114,9 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers']) test(`actual engine/hoo
     const groupId = url.searchParams.get('group_ids');
     const kind = url.pathname.split('/').at(-1);
     const payload = nativeData(groupId)[kind];
+    if (mode === 'early-error' && kind === 'schedule_items') await new Promise(() => {}); // unfinished native request at primary failure
     if (kind === 'average_marks_overall' && groupId === '401') await new Promise(resolve => { deferA = resolve; });
-    const headers = kind === 'marks' && mode !== 'legacy' ? {
+    const headers = mode === 'early-error' && kind === 'emias_medical_recommendations' ? { pages: 'invalid' } : kind === 'marks' && mode !== 'legacy' ? {
       pages: '1', pagesize: '300', 'x-pagination-total-entries': String(payload.length),
     } : mode === 'mixed-blockers' && kind === 'attendances' ? {} : { 'x-total-count': String(payload.length) };
     return { status: 200, headers: { get: name => headers[name.toLowerCase()] ?? null }, clone: () => ({ json: async () => structuredClone(payload) }) };
@@ -153,6 +154,17 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers']) test(`actual engine/hoo
   vm.runInContext(source('class-auto-loader.js'), doc);
   await finished;
 
+  if (mode === 'early-error') {
+    const report = values.meshHelperVirtualJournalDiagnostic;
+    assert.equal(report.primaryError, 'VJE_PAGINATION_HEADER_INVALID');
+    assert.equal(workbooks.length, 0);
+    assert.equal(report.sourceDetails.schedule.inFlightRequests, 1);
+    assert.ok(report.issues.some(i => i.source === 'schedule' && i.code === 'VJE_REQUESTS_PENDING' && i.role === 'interrupted-by-stop'));
+    assert.equal(report.errors.includes('VJE_REQUESTS_PENDING'), false);
+    assert.equal(report.errors.includes('VJE_RESPONSE_TIMEOUT'), false);
+    assert.equal(JSON.stringify(report).includes('Вымышленный'), false);
+    return;
+  }
   if (mode === 'mixed-blockers') {
     const report = values.meshHelperVirtualJournalDiagnostic;
     assert.equal(workbooks.length, 0);
