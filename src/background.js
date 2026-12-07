@@ -1,4 +1,4 @@
-importScripts("collector-performance.js");
+importScripts("collector-performance.js", "virtual-journal-model.js");
 const teacherPerformance = globalThis.__MESH_HELPER_PERFORMANCE__;
 
 // ==========================================================
@@ -43,7 +43,14 @@ async function startBackgroundBatch(journals, exportKind, storageKey) {
     currentIndex: 0,
     results: {}
   };
-  if (key === DEFAULT_STORAGE_KEY && kind !== "admin") {
+  if (key === DEFAULT_STORAGE_KEY && kind !== "admin" &&
+      (await chrome.storage.local.get("meshHelperVirtualJournalEnabled")).meshHelperVirtualJournalEnabled === true) {
+    const report = globalThis.__MESH_VIRTUAL_JOURNAL_MODEL__.newRun(journals.length);
+    batch.virtualRun = { runId: report.runId, startedAt: report.startedAt };
+    await chrome.storage.local.set({ meshHelperVirtualJournalDiagnostic: report,
+      meshHelperVirtualJournalResults: { runId: report.runId, operations: [] } });
+  }
+  if (key === DEFAULT_STORAGE_KEY && kind !== "admin" && !batch.virtualRun) {
     const runId = await teacherPerformance.begin(journals.length);
     if (runId) batch.performanceRunId = runId;
   }
@@ -81,6 +88,31 @@ async function stopBackgroundBatch(storageKey) {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.source !== SOURCE) return undefined;
+
+  if (message.type === "virtual-owner") {
+    sendResponse({ tabId: sender.tab?.id ?? null });
+    return;
+  }
+  if (message.type === "virtual-attach") {
+    getBatch(DEFAULT_STORAGE_KEY).then(batch => {
+      const ownedTab = batch?.mode === "background" ? batch.tabId : batch?.virtualOwnerTabId;
+      sendResponse({
+        ok: batch?.status === "running" && batch.virtualRun?.runId === message.runId && ownedTab === sender.tab?.id,
+        pending: batch?.status === "running" && batch.virtualRun?.runId === message.runId && ownedTab == null,
+      });
+    });
+    return true;
+  }
+
+  if (message.type === "virtual-complete") {
+    getBatch(DEFAULT_STORAGE_KEY).then(batch => {
+      if (batch?.virtualRun?.runId === message.runId && batch.status === "done" && batch.tabId === sender.tab?.id) {
+        chrome.tabs.remove(sender.tab.id).catch(() => {});
+      }
+      sendResponse({ ok: true });
+    });
+    return true;
+  }
 
   if (message.type === "start") {
     startBackgroundBatch(message.journals, message.exportKind, message.storageKey).then(() => sendResponse({ ok: true }));

@@ -33,6 +33,8 @@
       ],
       "js": [
         "src/collector-performance.js",
+        "src/virtual-journal-model.js",
+        "src/virtual-journal-engine.js",
         "src/marks-api-bridge.js"
       ],
       "run_at": "document_start"

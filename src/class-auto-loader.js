@@ -129,7 +129,8 @@
       currentIndex: 0,
       results: {}
     };
-    const runId = await perf?.start(journals.length);
+    await window.__MESH_HELPER_VIRTUAL_ENGINE__?.configure(batch);
+    const runId = batch.virtualRun ? null : await perf?.start(journals.length);
     if (runId) batch.performanceRunId = runId;
     await setStorage(STORAGE_KEY, batch);
     log(`Старт: ${journals.length} журналов в очереди. Перехожу к первому.`);
@@ -265,6 +266,7 @@
   async function stopBatch() {
     const batch = await getStorage(STORAGE_KEY);
     if (batch) {
+      if (batch.virtualRun) await window.__MESH_HELPER_VIRTUAL_ENGINE__?.recordStop(batch);
       batch.status = "stopped";
       await setStorage(STORAGE_KEY, batch);
       if (batch.mode === "background") {
@@ -383,8 +385,7 @@
     return lessonDate.getTime() <= today.getTime();
   }
 
-  function countHeldLessons() {
-    const api = window.__MESH_HELPER_API__ || {};
+  function countHeldLessons(api = window.__MESH_HELPER_API__ || {}) {
     const schedule = Array.isArray(api.schedule) ? api.schedule : [];
     return schedule.filter(isLessonHeld).length;
   }
@@ -399,8 +400,7 @@
   // ---- Даты, когда у ЭТОГО предмета реально был урок — «Б» в журнале физически ----
   // ---- стоит только в клетках с уроком, поэтому мед.отметки SICK на дни без ----
   // ---- урока по этому предмету в «Н по болезни» попадать не должны. ----
-  function captureLessonDates() {
-    const api = window.__MESH_HELPER_API__ || {};
+  function captureLessonDates(api = window.__MESH_HELPER_API__ || {}) {
     const schedule = Array.isArray(api.schedule) ? api.schedule : [];
     const dates = new Set();
     schedule.forEach((record) => {
@@ -1021,6 +1021,19 @@
     return { ok: true, classes: classes.length, students: studentsTotal };
   }
 
+  function buildVirtualResult(item, sources, lessonComments) {
+    const api = Object.fromEntries(Object.entries(sources).map(([kind, source]) => [kind, source.data]));
+    const students = api.studentProfiles.map(profile => ({
+      id: getProfileId(profile), name: getProfileName(profile),
+    })).filter(student => student.id);
+    return {
+      text: item.text, classLabel: item.classLabel, count: api.marks.length, marks: api.marks,
+      students, attendances: api.attendances, medicalRecommendations: api.medicalRecommendations,
+      lessonDates: captureLessonDates(api), heldLessons: countHeldLessons(api),
+      ...(lessonComments ? { lessonComments } : {}), capturedAt: Date.now(),
+    };
+  }
+
   async function measuredXlsx(exporter) {
     const startedAt = perf?.now();
     try {
@@ -1042,6 +1055,20 @@
     const journalId = currentJournalIdFromPath();
     const item = batch.queue[batch.currentIndex];
     if (!item || !journalId || String(item.id) !== String(journalId)) return;
+
+    if (batch.virtualRun) {
+      if (!window.__MESH_HELPER_VIRTUAL_ENGINE__) {
+        batch.status = "error";
+        batch.errorMessage = "VJE_ENGINE_UNAVAILABLE: экспериментальный модуль не загружен.";
+        await setStorage(STORAGE_KEY, batch);
+        return;
+      }
+      return window.__MESH_HELPER_VIRTUAL_ENGINE__.run(batch, {
+        buildResult: buildVirtualResult,
+        mergeProfiles: mergeStudentProfiles,
+        exportFile: kind => measuredXlsx(kind === "subject" ? exportAllClassesWorkbook : exportWorkbook),
+      });
+    }
 
     if (batch.performanceRunId) await perf?.ready;
     perf?.bind(batch);

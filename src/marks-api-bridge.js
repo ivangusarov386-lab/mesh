@@ -311,6 +311,27 @@
     console.log("[МЭШ помощник][bridge] marks обновлены:", allMarks.length, "учеников:", Object.keys(stats).length);
   }
 
+  let virtualViewOperation = null;
+  window.__MESH_HELPER_VIRTUAL_VIEW__ = {
+    reset(operationId) {
+      if (virtualViewOperation === operationId) return;
+      virtualViewOperation = operationId;
+      delete window.__MESH_HELPER_API__;
+      delete window.__MESH_HELPER_MARKS_DEBUG__;
+      window.__MESH_HELPER_MARKS__ = { marks: [], stats: {}, count: 0, loadedAt: null };
+      ensureApiStore();
+    },
+    publish(context, sources) {
+      if (window.__MESH_HELPER_VIRTUAL_ENGINE__?.context()?.operationId !== context.operationId) return;
+      this.reset(context.operationId);
+      const store = ensureApiStore();
+      for (const [kind, source] of Object.entries(sources)) {
+        if (Array.isArray(store[kind]) && ["empty", "nonempty"].includes(source.status)) store[kind] = source.data;
+      }
+      publishMarks(sources.marks.data, { url: "/api/ej/core/teacher/v1/marks", virtual: true });
+    },
+  };
+
   window.addEventListener("message", (event) => {
     if (event.source !== window) return;
     const data = event.data;
@@ -334,6 +355,16 @@
       }
       request.resolve(snapshot);
       return;
+    }
+
+    if (["marks-response", "api-response", "marks-mutated"].includes(data.type)) {
+      const current = window.__MESH_HELPER_VIRTUAL_ENGINE__?.context();
+      if (current) window.__MESH_HELPER_VIRTUAL_VIEW__.reset(current.operationId);
+      const tag = data.virtual;
+      if (current || tag) {
+        if (!current || !tag || tag.runId !== current.runId || tag.operationId !== current.operationId
+            || !Array.isArray(tag.groupIds) || tag.groupIds.length !== 1 || String(tag.groupIds[0]) !== current.groupId) return;
+      }
     }
 
     if (data.type === "marks-response") publishMarks(extractMarks(data.payload), { url: data.url, at: data.at }, data.payload);

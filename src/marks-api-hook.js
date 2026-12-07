@@ -106,6 +106,7 @@
   }
 
   window.addEventListener("message", (event) => {
+    if (handleVirtualContext(event)) return;
     const data = event.data;
     if (event.source !== window || event.origin !== location.origin || data?.source !== SOURCE || data.type !== "lesson-comments-request" || data.version !== 1 || typeof data.requestId !== "string" || data.requestId.length > 100 || data.subject !== "физическая культура") return;
     const startAt = data.measure === true ? performance.timeOrigin + performance.now() : null;
@@ -113,6 +114,82 @@
     const timing = startAt === null ? {} : { timing: { startAt, endAt: performance.timeOrigin + performance.now() } };
     window.postMessage({ source: SOURCE, type: "lesson-comments-response", version: 1, requestId: data.requestId, snapshot, ...timing }, location.origin);
   });
+
+  let virtualContext = null;
+  let virtualRequestSequence = 0;
+  function handleVirtualContext(event) {
+    const data = event.data;
+    if (event.source !== window || event.origin !== location.origin || data?.source !== "mesh-helper-vje"
+        || data.type !== "context" || data.version !== 1 || typeof data.operationId !== "string"
+        || !/^[a-zA-Z0-9.-]{1,120}$/.test(data.operationId) || typeof data.runId !== "string"
+        || !/^[a-zA-Z0-9-]{1,80}$/.test(data.runId) || !/^[1-9]\d*$/.test(data.groupId)) return;
+    virtualContext = data.enabled === true ? {
+      runId: data.runId, operationId: data.operationId, groupId: data.groupId,
+    } : null;
+    window.postMessage({ source: "mesh-helper-vje", type: "context-ready", version: 1,
+      runId: data.runId, operationId: data.operationId }, location.origin);
+    return true;
+  }
+
+  function virtualRequest(urlText, method) {
+    if (!virtualContext || method !== "GET") return null;
+    try {
+      const url = new URL(urlText, location.origin);
+      if (url.origin !== location.origin) return null;
+      const core = "/api/ej/core/teacher/v1/";
+      const plan = "/api/ej/plan/teacher/v1/";
+      const paths = {
+        [core + "marks"]: "marks", [core + "student_profiles"]: "studentProfiles",
+        [core + "attendances"]: "attendances", [plan + "schedule_items"]: "schedule",
+        [core + "emias_medical_recommendations"]: "medicalRecommendations",
+        [core + "student_profiles/physical_medical_groups"]: "physicalMedicalGroups",
+        [core + "homeworks"]: "homeworks", [core + "homework_absences"]: "homeworkAbsences",
+        [core + "lesson_comments"]: "lessonComments", [core + "average_marks_overall"]: "averageMarks",
+      };
+      const dictionary = url.pathname.startsWith(core) ? url.pathname.match(/\/(attestation_periods_schedules|periods_schedules)\/(\d+)$/) : null;
+      const kind = paths[url.pathname] || (dictionary?.[1] === "periods_schedules" ? "periods" :
+        dictionary ? "attestationPeriods" : null);
+      if (!kind) return null;
+      const groups = ["group_ids", "group_id", "group_id_list"]
+        .flatMap(key => url.searchParams.getAll(key)).flatMap(value => value.split(","));
+      if (groups.some(value => !/^[1-9]\d*$/.test(value)) || groups.length > 1000) return null;
+      const positive = key => {
+        const value = url.searchParams.get(key);
+        return value === null ? null : /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : -1;
+      };
+      const ids = key => url.searchParams.getAll(key).flatMap(value => value.split(","));
+      const date = value => {
+        if (!value) return null;
+        const parts = value.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+        const iso = parts ? parts[3] + "-" + parts[2].padStart(2, "0") + "-" + parts[1].padStart(2, "0") : value;
+        return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : null;
+      };
+      const from = url.searchParams.get("lesson_date_from") || url.searchParams.get("start_at") || url.searchParams.get("from");
+      const to = url.searchParams.get("lesson_date_to") || url.searchParams.get("stop_at") || url.searchParams.get("to");
+      const filterKeys = ["academic_year_id", "class_level_id", "class_unit_ids", "subject_id",
+        "lesson_date_from", "lesson_date_to", "with_non_numeric_entries", "with_final_marks",
+        "with_groups", "with_deleted", "with_transferred", "with_home_based_periods", "with_archived_groups",
+        "with_group_class_subject_info", "with_course_calendar_info", "with_lesson_info", "with_rooms_info",
+        "with_availability_info", "with_entries", "begin_date", "end_date", "ids",
+        "student_profile_ids", "schedule_lesson_ids", "start_at", "stop_at", "from", "to"];
+      const knownParameters = new Set([...filterKeys, "group_ids", "group_id", "group_id_list", "page", "per_page"]);
+      const unrecognizedParameters = [...url.searchParams.keys()].some(key => !knownParameters.has(key));
+      const filters = Object.fromEntries(filterKeys.filter(key => url.searchParams.has(key))
+        .map(key => [key, url.searchParams.getAll(key)]));
+      return {
+        ...virtualContext, requestId: virtualContext.operationId + "." + (++virtualRequestSequence),
+        kind, startedAt: performance.timeOrigin + performance.now(), scope: { groupIds: [...new Set(groups)], subjectId: url.searchParams.get("subject_id"),
+          page: positive("page"), perPage: positive("per_page"), dictionaryId: dictionary?.[2] || null,
+          filters, unrecognizedParameters, lessonIds: ids("schedule_lesson_ids"), studentIds: ids("student_profile_ids"), dateFrom: date(from), dateTo: date(to) },
+      };
+    } catch { return null; }
+  }
+
+  function postVirtual(request, status, payload, parsed, total = null) {
+    if (!request) return;
+    window.postMessage({ source: "mesh-helper-vje", type: "response", version: 1,
+      ...request, status, payload, parsed, total }, location.origin);
+  }
 
   function normalizeUrl(input) {
     try {
@@ -169,46 +246,60 @@
     } catch (error) {}
   }
 
-  function post(type, url, payload) {
+  function post(type, url, payload, request = null) {
     try {
-      window.postMessage({ source: SOURCE, type, url: String(url || ""), payload, at: Date.now() }, window.location.origin);
+      window.postMessage({ source: SOURCE, type, url: String(url || ""), payload, at: Date.now(),
+        ...(request ? { virtual: { runId: request.runId, operationId: request.operationId, groupIds: request.scope.groupIds } } : {}) }, window.location.origin);
     } catch (error) {}
   }
 
-  function postMarks(url, payload) {
-    saveDebugMarks(url, payload);
-    post("marks-response", url, payload);
-    post("api-response", url, payload);
+  function postMarks(url, payload, request = null) {
+    if (!request) saveDebugMarks(url, payload);
+    post("marks-response", url, payload, request);
+    post("api-response", url, payload, request);
   }
 
   function postMutation(url, payload) {
     post("marks-mutated", url, payload || {});
   }
 
-  function readJsonSafely(response, url, kind) {
+  function readJsonSafely(response, url, kind, request = null) {
     try {
-      if (!response || response.status >= 400) return;
-      response.clone().json().then((payload) => {
-        if (kind === "marks") postMarks(url, payload);
-        else if (kind === "api") post("api-response", url, payload);
-        else postMutation(url, payload);
-      }).catch(() => {});
-    } catch (error) {}
+      if (!response || response.status >= 400) {
+        postVirtual(request, response?.status || 0, null, false);
+        return;
+      }
+      const totalHeader = request ? response.headers?.get?.("x-total-count") : null;
+      const total = /^\d+$/.test(totalHeader || "") && Number.isSafeInteger(Number(totalHeader)) ? Number(totalHeader) : null;
+      response.clone().json().then(payload => {
+        postVirtual(request, response.status, payload, true, total);
+        if (kind === "marks") postMarks(url, payload, request);
+        else if (kind === "api") post("api-response", url, payload, request);
+        else if (kind === "mutation") postMutation(url, payload);
+      }).catch(() => postVirtual(request, response.status, null, false));
+    } catch { postVirtual(request, response?.status || 0, null, false); }
   }
 
   const originalFetch = window.fetch;
   if (typeof originalFetch === "function") {
     window.fetch = function meshHelperFetchHook(input, init) {
       const url = normalizeUrl(input);
-      if (!isTargetUrl(url)) return originalFetch.apply(this, arguments);
       const method = String(init?.method || input?.method || "GET").toUpperCase();
-      return originalFetch.apply(this, arguments).then((response) => {
+      const request = virtualRequest(url, method);
+      const legacy = isTargetUrl(url);
+      if (!legacy && !request) return originalFetch.apply(this, arguments);
+      if (request) window.postMessage({ source: "mesh-helper-vje", type: "request-start", version: 1, ...request }, location.origin);
+      return originalFetch.apply(this, arguments).then(response => {
         try {
-          if (isMarksListUrl(url) && method === "GET") readJsonSafely(response, url, "marks");
-          else if (method === "GET" && isExtraApiUrl(url)) readJsonSafely(response, url, "api");
-          else if (method !== "GET" && isAnyMarksUrl(url)) readJsonSafely(response, url, "mutation");
-        } catch (error) {}
+          const kind = legacy ? (isMarksListUrl(url) && method === "GET" ? "marks" :
+            method === "GET" && isExtraApiUrl(url) ? "api" :
+            method !== "GET" && isAnyMarksUrl(url) ? "mutation" : null) : null;
+          if (kind || request) readJsonSafely(response, url, kind, request);
+        } catch { postVirtual(request, response.status, null, false); }
         return response;
+      }, error => {
+        postVirtual(request, 0, null, false);
+        throw error;
       });
     };
   }
@@ -223,19 +314,35 @@
       return originalOpen.apply(this, arguments);
     };
     OriginalXHR.prototype.send = function meshHelperXhrSend() {
-      if (!isTargetUrl(this.__meshHelperUrl)) return originalSend.apply(this, arguments);
+      const request = virtualRequest(this.__meshHelperUrl, this.__meshHelperMethod || "GET");
+      if (!isTargetUrl(this.__meshHelperUrl) && !request) return originalSend.apply(this, arguments);
+      if (request) window.postMessage({ source: "mesh-helper-vje", type: "request-start", version: 1, ...request }, location.origin);
+      this.__meshHelperVirtualRequestId = request?.requestId || null;
+      const virtualResult = (status, payload, parsed, total = null) => {
+        if (request && this.__meshHelperVirtualRequestId === request.requestId) postVirtual(request, status, payload, parsed, total);
+      };
       this.addEventListener("load", function () {
+        const url = this.__meshHelperUrl;
+        const method = this.__meshHelperMethod || "GET";
         try {
-          const url = this.__meshHelperUrl;
-          const method = this.__meshHelperMethod || "GET";
-          if (!isTargetUrl(url) || this.status >= 400) return;
+          if (this.status >= 400) { virtualResult(this.status, null, false); return; }
           const payload = this.responseText ? JSON.parse(this.responseText) : {};
-          if (isMarksListUrl(url) && method === "GET") postMarks(url, payload);
-          else if (method === "GET" && isExtraApiUrl(url)) post("api-response", url, payload);
+          const totalHeader = request ? this.getResponseHeader?.("x-total-count") : null;
+          const total = /^\d+$/.test(totalHeader || "") && Number.isSafeInteger(Number(totalHeader)) ? Number(totalHeader) : null;
+          virtualResult(this.status, payload, true, total);
+          if (!isTargetUrl(url)) return;
+          if (isMarksListUrl(url) && method === "GET") postMarks(url, payload, request);
+          else if (method === "GET" && isExtraApiUrl(url)) post("api-response", url, payload, request);
           else if (method !== "GET" && isAnyMarksUrl(url)) postMutation(url, payload);
-        } catch (error) {}
+        } catch { virtualResult(this.status, null, false); }
       });
+      if (request) {
+        this.addEventListener("error", () => virtualResult(0, null, false));
+        this.addEventListener("abort", () => virtualResult(0, null, false));
+        this.addEventListener("timeout", () => virtualResult(0, null, false));
+      }
       return originalSend.apply(this, arguments);
     };
   }
+  window.dispatchEvent(new CustomEvent("mesh-vje-hook-ready"));
 })();
