@@ -201,7 +201,8 @@
   }
 
   function readPaginationHeaders(get) {
-    const names = { pages: "pages", pageSize: "pagesize", totalEntries: "x-pagination-total-entries", totalCount: "x-total-count" };
+    const names = { pages: "pages", pageSize: "pagesize", totalEntries: "x-pagination-total-entries", totalCount: "x-total-count",
+      totalEntriesPlain: "total-entries", page: "page", perPage: "per-page" };
     const pagination = { headers: {}, invalidHeaders: [] };
     for (const [key, name] of Object.entries(names)) {
       let raw;
@@ -219,7 +220,7 @@
     if (!request) return;
     window.postMessage({ source: "mesh-helper-vje", type: "response", version: 1,
       ...request, status, payload, parsed, pagination,
-      total: pagination?.totalEntries ?? pagination?.totalCount ?? null }, location.origin);
+      total: pagination?.totalEntriesPlain ?? pagination?.totalEntries ?? pagination?.totalCount ?? null }, location.origin);
   }
 
   function normalizeUrl(input) {

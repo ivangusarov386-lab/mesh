@@ -24,7 +24,8 @@
     return "{" + Object.keys(record).sort().map(key => JSON.stringify(key) + ":" + stableRecord(record[key])).join(",") + "}";
   }
 
-  const headerKeys = ["pages", "pageSize", "totalEntries", "totalCount"];
+  const headerKeys = ["pages", "pageSize", "totalEntries", "totalCount", "totalEntriesPlain", "page", "perPage"];
+  const totalHeaders = { totalEntriesPlain: "Total-Entries", totalEntries: "X-Pagination-Total-Entries", totalCount: "X-Total-Count" };
   const emptyHeaders = () => Object.fromEntries(headerKeys.map(key => [key, false]));
   // Only numeric values and presence flags cross into diagnostics. Header text is never retained.
   function paginationMetadata(packet, records) {
@@ -35,8 +36,8 @@
     for (const key of headerKeys) {
       headers[key] = raw?.headers?.[key] === true;
       const value = raw?.[key];
-      const maximum = key === "pages" ? 1000 : 100000;
-      const valid = Number.isSafeInteger(value) && value >= (key === "pageSize" ? 1 : 0) && value <= maximum;
+      const maximum = ["pages", "page"].includes(key) ? 1000 : 100000;
+      const valid = Number.isSafeInteger(value) && value >= (["pageSize", "perPage", "page"].includes(key) ? 1 : 0) && value <= maximum;
       values[key] = headers[key] && valid ? value : null;
       if (headers[key] && !valid || !headers[key] && value != null) invalid.add(key);
     }
@@ -46,18 +47,24 @@
       if (Number.isSafeInteger(packet.total) && packet.total >= 0 && packet.total <= 100000) values.totalCount = packet.total;
       else invalid.add("totalCount");
     }
-    const total = values.totalEntries ?? values.totalCount ?? null;
-    const page = packet.scope?.page ?? 1;
+    const totals = Object.keys(totalHeaders).map(key => values[key]).filter(value => value !== null);
+    const total = totals[0] ?? null;
+    const requestedPage = packet.scope?.page ?? null;
+    const page = values.page ?? requestedPage ?? 1;
     const requestedSize = packet.scope?.perPage ?? null;
-    const size = values.pageSize ?? requestedSize;
+    const effectiveSize = values.pageSize ?? values.perPage;
+    const size = effectiveSize ?? requestedSize;
     const derivedPages = total !== null && Number.isSafeInteger(size) && size > 0 ? Math.ceil(total / size) || 1 : null;
     const pages = values.pages ?? derivedPages;
-    const incompleteMesh = headers.totalEntries && !headers.totalCount && (!headers.pages || !headers.pageSize);
+    const incompleteMesh = headers.totalEntries && !headers.totalCount && !headers.totalEntriesPlain && (!headers.pages || effectiveSize === null);
     let error = null;
     if (invalid.size) error = "VJE_PAGINATION_HEADER_INVALID";
     else if (!Number.isInteger(page) || page < 1 || page > 1000 || derivedPages > 1000 ||
+        requestedPage !== null && (!Number.isInteger(requestedPage) || requestedPage < 1 || requestedPage > 1000) ||
         requestedSize !== null && (!Number.isInteger(requestedSize) || requestedSize < 1 || requestedSize > 100000)) error = "VJE_PAGINATION_INVALID";
-    else if (values.totalEntries !== null && values.totalCount !== null && values.totalEntries !== values.totalCount) error = "VJE_TOTAL_HEADERS_CONFLICT";
+    else if (new Set(totals).size > 1) error = "VJE_TOTAL_HEADERS_CONFLICT";
+    else if (values.pageSize !== null && values.perPage !== null && values.pageSize !== values.perPage) error = "VJE_PAGE_SIZE_HEADERS_CONFLICT";
+    else if (values.page !== null && requestedPage !== null && values.page !== requestedPage) error = "VJE_PAGE_HEADER_MISMATCH";
     else if (values.pages === 0 && total !== null && total !== 0 || values.pages !== null && derivedPages !== null &&
         !(total === 0 && [0, 1].includes(values.pages)) && values.pages !== derivedPages) error = "VJE_PAGE_COUNT_MISMATCH";
     else if (pages !== null && page > Math.max(1, pages)) error = "VJE_PAGE_OUT_OF_RANGE";
@@ -66,10 +73,10 @@
       const expected = total === 0 ? 0 : page < pages ? size : total - size * (pages - 1);
       if (records.length !== expected) error = "VJE_PAGE_RECORD_COUNT_MISMATCH";
     }
-    else if (records && values.pages !== null && values.pageSize !== null &&
+    else if (records && values.pages !== null && effectiveSize !== null &&
         (page < pages && records.length !== size || pages > 1 && page === pages && records.length === 0)) error = "VJE_PAGE_RECORD_COUNT_MISMATCH";
-    const pagesProof = values.pages !== null && values.pageSize !== null;
-    return { headers, values, invalidHeaders: [...invalid], total, page, size, requestedSize, effectiveSize: values.pageSize, pages, pagesProof, error,
+    const pagesProof = values.pages !== null && effectiveSize !== null;
+    return { headers, values, invalidHeaders: [...invalid], total, page, requestedPage, responsePage: values.page, size, requestedSize, effectiveSize, pages, pagesProof, error,
       proof: total !== null && !incompleteMesh,
       reason: total === null ? pagesProof ? "PAGES_SEMANTICS_UNCONFIRMED" : "TOTAL_HEADER_MISSING" : incompleteMesh ? "MESH_HEADERS_INCOMPLETE" : null };
   }
@@ -98,7 +105,7 @@
       };
       for (const kind of [...requiredKinds, ...auxiliaryKinds]) {
         context.sources[kind] = { status: "waiting", pages: new Map(), pageEvidence: new Map(), total: null, perPage: null, pageCount: null, data: [],
-          requestedPageSize: undefined, observedRequestedSize: null, observedEffectiveSize: null,
+          requestedPageSize: undefined, observedRequestedSize: null, observedEffectiveSize: null, observedRequestedPage: null, observedResponsePage: null,
           completenessStatus: "unconfirmed", completenessMethod: null, pagesContractConfirmed: this.confirmedPageCountKinds.has(kind),
           unknownParameters: [], unknownParametersTruncated: false, dateIssue: null,
           mappingStatus: "waiting", mappingReason: "NO_RESPONSE", paginationStatus: "waiting", paginationReason: "NO_RESPONSE",
@@ -131,6 +138,7 @@
       context.inFlight.set(packet.requestId, packet.kind);
       const source = context.sources[packet.kind];
       if (source) {
+        source.observedRequestedPage = Number.isSafeInteger(packet.scope?.page) && packet.scope.page > 0 ? packet.scope.page : null;
         source.observedRequestedSize = Number.isSafeInteger(packet.scope?.perPage) && packet.scope.perPage > 0 ? packet.scope.perPage : null;
         if (source.pages.size && source.status !== "error") {
           source.status = "partial"; source.paginationStatus = "partial";
@@ -164,6 +172,8 @@
       source.observedSize = meta.size;
       source.observedRequestedSize = meta.requestedSize;
       source.observedEffectiveSize = meta.effectiveSize;
+      source.observedRequestedPage = meta.requestedPage;
+      source.observedResponsePage = meta.responsePage;
       const received = packet.status >= 200 && packet.status < 300 && packet.parsed !== false && records;
       source.paginationStatus = meta.error ? "error" : !received ? "waiting" :
         meta.proof && meta.page === 1 && meta.total === records.length && (meta.pages === null || meta.pages <= 1) ? "complete" : "partial";
@@ -386,6 +396,8 @@
         inFlightRequests: [...context.inFlight.values()].filter(value => value === kind).length,
         expectedPages: source.pageCount ?? source.observedPages, receivedPages: source.pages.size,
         requestedPageSize: source.observedRequestedSize, effectivePageSize: source.observedEffectiveSize,
+        requestedPage: source.observedRequestedPage, responsePage: source.observedResponsePage,
+        totalHeaderSources: Object.entries(totalHeaders).filter(([key]) => source.headers[key]).map(([, name]) => name),
         completenessStatus: source.completenessStatus, completenessMethod: source.completenessMethod,
         completenessReason: source.completenessStatus === "error" ? source.error || source.paginationReason : source.paginationReason, pagesSemanticsConfirmed: source.pagesContractConfirmed,
         unknownParameters: [...source.unknownParameters], unknownParametersTruncated: source.unknownParametersTruncated, dateIssue: source.dateIssue,

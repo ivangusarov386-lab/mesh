@@ -6,7 +6,7 @@ import { webcrypto } from 'node:crypto';
 
 // VM integration only. The fixture emulates the native application's requests,
 // not a real session, browser extension installation or production API.
-for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error']) test(`actual engine/hook/bridge/exporter: ${mode}, one worker-created document`, { timeout: 5000 }, async () => {
+for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-total']) test(`actual engine/hook/bridge/exporter: ${mode}, one worker-created document`, { timeout: 5000 }, async () => {
   const values = { meshHelperVirtualJournalEnabled: true };
   const changed = [];
   const runtime = [];
@@ -58,7 +58,7 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error']) test(`ac
     student_profiles: [{ id: Number(groupId) * 10, short_name: 'Вымышленный А' }, { id: Number(groupId) * 10 + 1, short_name: 'Вымышленный Б' }],
     attendances: [],
     schedule_items: [{ id: 200001, group_id: Number(groupId), date: [2020, 9, 1] }],
-    emias_medical_recommendations: [],
+    emias_medical_recommendations: mode === 'medical-total' ? Array.from({ length: 276 }, (_, n) => ({ id: Number(groupId) * 1000 + n, student_profile_id: Number(groupId) * 10 })) : [],
     average_marks_overall: [],
   });
   const doc = vm.createContext({
@@ -116,7 +116,9 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error']) test(`ac
     const payload = nativeData(groupId)[kind];
     if (mode === 'early-error' && kind === 'schedule_items') await new Promise(() => {}); // unfinished native request at primary failure
     if (kind === 'average_marks_overall' && groupId === '401') await new Promise(resolve => { deferA = resolve; });
-    const headers = mode === 'early-error' && kind === 'emias_medical_recommendations' ? { pages: 'invalid' } : kind === 'marks' && mode !== 'legacy' ? {
+    const headers = mode === 'medical-total' && kind === 'emias_medical_recommendations' ? {
+      page: '1', pages: '1', pagesize: '300', 'per-page': '300', 'total-entries': String(payload.length),
+    } : mode === 'early-error' && kind === 'emias_medical_recommendations' ? { pages: 'invalid' } : kind === 'marks' && mode !== 'legacy' ? {
       pages: '1', pagesize: '300', 'x-pagination-total-entries': String(payload.length),
     } : mode === 'mixed-blockers' && kind === 'attendances' ? {} : { 'x-total-count': String(payload.length) };
     return { status: 200, headers: { get: name => headers[name.toLowerCase()] ?? null }, clone: () => ({ json: async () => structuredClone(payload) }) };
@@ -128,7 +130,8 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error']) test(`ac
       if (kind === 'average_marks_overall' && groupId !== '401') continue;
       const base = kind === 'schedule_items' ? 'plan' : 'core';
       const unknown = mode === 'mixed-blockers' && kind === 'marks' ? '&fixture_unknown_parameter=true' : '';
-      void doc.fetch(`/api/ej/${base}/teacher/v1/${kind}?group_ids=${groupId}&page=1&per_page=300${unknown}`);
+      const requestedSize = mode === 'medical-total' && kind === 'emias_medical_recommendations' ? 1000 : 300;
+      void doc.fetch(`/api/ej/${base}/teacher/v1/${kind}?group_ids=${groupId}&page=1&per_page=${requestedSize}${unknown}`);
     }
   }
   for (const file of ['virtual-journal-model.js', 'virtual-journal-engine.js', 'marks-api-bridge.js', 'marks-api-hook.js', 'class-workbook.js']) {
@@ -186,7 +189,18 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error']) test(`ac
     return;
   }
   assert.equal(values.meshHelperVirtualJournalDiagnostic.sourceDetails.marks.paginationStatus, 'complete');
-  assert.equal(values.meshHelperVirtualJournalDiagnostic.sourceDetails.marks.headers.totalEntries, mode === 'mesh');
+  assert.equal(values.meshHelperVirtualJournalDiagnostic.sourceDetails.marks.headers.totalEntries, mode !== 'legacy');
+  if (mode === 'medical-total') {
+    const d = values.meshHelperVirtualJournalDiagnostic.sourceDetails.medicalRecommendations;
+    assert.equal(d.completenessStatus, 'complete-by-total');
+    assert.equal(d.expectedRecords, 276);
+    assert.equal(d.receivedRecords, 276);
+    assert.equal(d.requestedPageSize, 1000);
+    assert.equal(d.effectivePageSize, 300);
+    assert.equal(d.responsePage, 1);
+    assert.equal(d.headerValues.totalEntriesPlain, 276);
+    assert.equal(values.meshHelperClassBatch.results['401'].medicalRecommendations.length, 276);
+  }
   assert.equal(tabs.created, 1);
   assert.equal(tabs.updated, 0);
   assert.equal(calls, 16); // only fixture-initiated native requests

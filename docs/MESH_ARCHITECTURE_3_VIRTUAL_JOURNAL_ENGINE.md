@@ -4,7 +4,11 @@
 База: `feature/teacher-api-v2`, `f77ab78ebc2d983e91c270691a253c355fdd5eb3`.
 Первоначальная реализация и тесты: `1e31d92`.
 Исправление пагинации опубликовано в `4c8cf78` (основа `4510fd8`).
-Текущее медицинское исправление основано на `4c8cf78`.
+Медицинское исправление опубликовано в `cfa1fdf` (основа `4c8cf78`).
+Текущее дополнение заголовков основано на `cfa1fdf`.
+Подтверждённый владельцем Total-Entries=276 позволяет использовать complete-by-total
+при согласованных страницах/записях и отдельно доказанной принадлежности данных;
+Pages-only контракт для такого ответа не требуется.
 Дата проверки: 07.12.2026. По умолчанию режим **OFF**.
 
 ## Статус
@@ -133,8 +137,9 @@ Chrome в скрытой вкладке. Фиксированный GRACE_MS с�
 
 ### Пагинация — подтверждённый контракт marks
 
-Пассивные fetch и XHR одинаково читают только четыре разрешённых response header:
-`Pages`, `Pagesize`, `X-Pagination-Total-Entries`, `X-Total-Count`.
+Пассивные fetch и XHR одинаково читают только семь разрешённых response header:
+`Page`, `Pages`, `Pagesize`, `Per-Page`, `Total-Entries`,
+`X-Pagination-Total-Entries`, `X-Total-Count`.
 Имена HTTP-заголовков регистронезависимы. В пакетах сохраняются только наличие,
 проверенные числовые значения и статические названия некорректных заголовков;
 исходный текст заголовка не передаётся. При OFF эти заголовки не читаются.
@@ -142,19 +147,21 @@ Chrome в скрытой вкладке. Фиксированный GRACE_MS с�
 Владелец подтвердил для marks: Pages=1, Pagesize=300, total entries=65,
 X-Total-Count отсутствует. Для нового доказательства полноты принимается тройка
 Pages/Pagesize/X-Pagination-Total-Entries. X-Total-Count продолжает поддерживаться
-как прежнее отдельное доказательство; если оба total присутствуют, они обязаны
-совпасть. Наличие заголовков у marks не переносится на другой источник.
-Неполная тройка без X-Total-Count остаётся partial.
+как прежнее отдельное доказательство. Total-Entries также является явным total;
+если несколько total присутствуют одновременно, все они обязаны совпасть. Наличие заголовков у marks не переносится на другой источник.
+Неполная тройка без X-Total-Count и Total-Entries остаётся partial.
 
 Проверяются:
 
 - неотрицательные безопасные total, положительный размер страницы и допустимые
   номера/количество страниц (до 1000 страниц, до 100000 записей);
-- Pages = ceil(total / Pagesize); для явно пустого total=0 допустимы Pages=0
+- Pages = ceil(total / используемый размер страницы); для явно пустого total=0 допустимы Pages=0
   или Pages=1, единственный пустой ответ относится к запросу page=1;
 - requestedPageSize и effectivePageSize учитываются отдельно: корректный Pagesize
-  задаёт фактический размер, несовпадение с per_page само по себе не ошибка;
-  изменение запрошенного или фактического размера между страницами — ошибка;
+  либо Per-Page задаёт фактический размер; если оба присутствуют, они должны совпасть;
+  несовпадение с per_page запроса само по себе не ошибка, изменение запрошенного
+  или фактического размера между страницами — ошибка;
+- Page ответа должен совпадать с page запроса, если оба заданы;
 - длина каждой полученной страницы равна ожидаемой: полная промежуточная,
   точный остаток последней; противоречивый короткий ответ — ошибка;
 - все страницы присутствуют начиная с первой, сумма/уникальные записи согласованы
@@ -200,7 +207,9 @@ report.sourceDetails и journals[].sourceDetails содержат по кажд�
 | completenessStatus, completenessMethod, completenessReason | Явное состояние доказательства, способ total/pages или null и причина неподтверждённости |
 | pagesSemanticsConfirmed | Есть ли доверенное подтверждение семантики Pages для данного источника (в текущей рабочей сборке false) |
 | unknownParameters, unknownParametersTruncated, dateIssue | Ограниченный список безопасных имён неизвестных параметров, признак усечения и статический код ошибки дат |
-| headers, headerValues, invalidHeaders | Наличие и числовые значения четырёх заголовков последнего обработанного ответа, статические имена ошибок |
+| headers, headerValues, invalidHeaders | Наличие и числовые значения семи заголовков последнего обработанного ответа, статические имена ошибок |
+| requestedPage, responsePage | Номер страницы в запросе и заголовке Page (null, если не наблюдался) |
+| totalHeaderSources | Имена наблюдавшихся заголовков total из фиксированного списка, без содержимого ответа |
 | mappingStatus, mappingReason | waiting/matched/pending/ambiguous/error и конкретная статическая причина |
 | paginationStatus, paginationReason | waiting/complete/partial/error и конкретная статическая причина |
 | partialReasons, error | Все текущие причины partial и код жёсткой ошибки |
@@ -323,6 +332,8 @@ console.log(vjeExpectedRunId ? 'ID текущего запуска сохран�
         lastResponseRecords: d.lastResponseRecords, inFlightRequests: d.inFlightRequests,
         expectedPages: d.expectedPages, receivedPages: d.receivedPages,
         requestedPageSize: d.requestedPageSize, effectivePageSize: d.effectivePageSize,
+        requestedPage: d.requestedPage, responsePage: d.responsePage,
+        totalHeaderSources: (d.totalHeaderSources || []).join(', '),
         completenessStatus: d.completenessStatus, completenessMethod: d.completenessMethod,
         completenessReason: d.completenessReason, pagesSemanticsConfirmed: d.pagesSemanticsConfirmed,
         unknownParameters: (d.unknownParameters || []).join(', '),
@@ -405,7 +416,7 @@ git diff --check
 
 Результат 07.12.2026:
 
-- PASS: 180 unit/characterization/VM integration (153 до медицинского исправления + 27 новых сценариев).
+- PASS: 204 unit/characterization/VM integration (180 до дополнения заголовков + 24 новых сценария).
 - PASS: 16 прежних экспериментальных тестов Architecture 2.
 - PASS: 28 runtime-файлов, JS syntax, manifest JSON и все ссылки ресурсов.
 - PASS: созданные CSV идентичны; для обоих вариантов реального XLSX проверены
@@ -456,7 +467,7 @@ origin, версия, форма контекста/источника, разм
 
 ## Состав установочного ZIP
 
-`mesh-virtual-journal-engine-medical-2026-12-07.zip` собирается из проверенного runtime:
+`mesh-virtual-journal-engine-total-entries-2026-12-07.zip` собирается из проверенного runtime:
 manifest.json и все 27 файлов src/, этот документ, запись совместимости
 и README_INSTALL.txt с командами установки/диагностики.
 Тестовые данные, node_modules, .git, storage/HAR и отчёты учеников не включаются.
@@ -488,10 +499,12 @@ production источников. Порядок нативных запросо�
 пока не подтверждена; mappingErrors=3 первого запуска нельзя объявлять устранёнными
 без новой обезличенной диагностики.
 
-## Медицинское исправление от 4c8cf78
+## Медицинское исправление cfa1fdf — исторический этап от 4c8cf78
 
 Владелец подтвердил для medicalRecommendations: request page=1, per_page=1000,
-start_date/end_date; response Pages=1, Pagesize=300, 224 записи, оба total отсутствуют.
+start_date/end_date; response Pages=1, Pagesize=300, 224 записи;
+X-Total-Count и X-Pagination-Total-Entries отсутствовали. Наличие Total-Entries
+в этом первоначальном наблюдении не было зафиксировано.
 Получены VJE_PAGE_SIZE_MISMATCH и UNRECOGNIZED_QUERY_PARAMETERS; сбор остановился
 через 5813 мс до окончания других обязательных запросов. Это реальные наблюдения
 владельца предыдущей сборки. Текущая корректировка на реальной МЭШ ещё не проверена.
@@ -605,8 +618,8 @@ primaryError фиксирует причину остановки. issues[].role
 параметры/даты и X-Total-Count. Дополнительный VM flow проверяет первичную раннюю
 ошибку и незавершённый запрос без XLSX/ложного timeout. Прежний тест обязательного
 равенства per_page и Pagesize заменён на проверку нового явно заданного поведения;
-прочие ограничения и assertions сохранены. 180 основных и 16 Architecture 2 тестов
-прошли. Native MV3 E2E BLOCKED политикой установки расширений; реальная повторная
+прочие ограничения и assertions сохранены. В cfa1fdf прошли 180 основных
+и 16 Architecture 2 тестов. Native MV3 E2E BLOCKED политикой установки расширений; реальная повторная
 проверка исправления NOT RUN.
 
 Runtime изменён только в marks-api-hook.js, virtual-journal-model.js и диагностике
@@ -614,3 +627,73 @@ virtual-journal-engine.js. JournalSwitcher не менялся. Старый с�
 формулы, медицинские поправки, CSV/XLSX, manifest, стили и Free/PRO не менялись.
 Подтверждённые особенности API и HTML без предположений о дате обновления сервиса
 сведены в [запись совместимости](development/MESH_CONFIRMED_COMPATIBILITY.md).
+
+## Дополнение медицинского контракта от cfa1fdf: Total-Entries
+
+Владелец сообщил новые подтверждённые заголовки emias_medical_recommendations:
+Page=1, Pages=1, Pagesize=300, Per-Page=300, Total-Entries=276.
+Это явный total; прежнее отсутствие двух X-заголовков не означало отсутствия
+всех возможных форм общего количества. Изменение сервера между наблюдениями
+не предполагается. Повторный запуск именно исправленной сборки ещё не проведён.
+
+В fetch/XHR добавлены три новых заголовка; старые четыре сохранены. В диагностике
+headerValues/headers внутренние ключи имеют строго следующие значения:
+
+| Ключ | HTTP header |
+|---|---|
+| page | Page |
+| pages | Pages |
+| pageSize | Pagesize |
+| perPage | Per-Page (размер ответа, не per_page запроса) |
+| totalEntriesPlain | Total-Entries |
+| totalEntries | X-Pagination-Total-Entries |
+| totalCount | X-Total-Count |
+
+Все наблюдённые альтернативные total должны быть корректными одинаковыми
+неотрицательными числами. Нельзя выбрать удобный total и проигнорировать
+противоречащий: конфликт даёт VJE_TOTAL_HEADERS_CONFLICT. Total-Entries может
+доказать полный count и отдельно от старых X-заголовков. Если обе формы размера
+ответа присутствуют, Pagesize=Per-Page обязательно; иначе
+VJE_PAGE_SIZE_HEADERS_CONFLICT. Отличие от requestedPageSize=1000 разрешено.
+Если Page и page запроса заданы, они должны совпадать; иначе
+VJE_PAGE_HEADER_MISMATCH. Page, отсутствующий в запросе, может быть взят из ответа,
+но ответ page=2 не создаёт недостающую первую страницу.
+
+До complete-by-total проверяются структура, действительный размер страницы,
+согласованность Pages/total/размера, все непрерывные страницы, уникальные записи,
+неизменность total/фильтров/параметров и отсутствие незавершённых запросов.
+Повторная страница заменяет свою предыдущую версию; дубликаты между страницами
+не заполняют недостающие записи. Заголовки читаются только при ON; невалидный
+текст заголовка не копируется ни в пакет, ни в диагностику.
+
+Для нового контракта **при фактически полученных 276 корректных записях**
+expectedRecords=276, receivedRecords=276 и completenessStatus=complete-by-total.
+requestedPageSize=1000 может сочетаться с effectivePageSize=300.
+Подтверждать Pages-only контракт для этого ответа больше не требуется:
+доказательство основано на Total-Entries. При неверном числе записей/пропущенных
+страницах/конфликтах экспорт не разрешается. Ответы без любого явного total
+по-прежнему не становятся полными автоматически; прежний условный механизм
+complete-by-pages не включается этой корректировкой.
+
+Пагинация не заменяет сопоставление: неверная/отсутствующая принадлежность,
+несовпадающий период, неполный roster, неизвестный параметр и поздний ответ
+по-прежнему обрабатываются отдельно. Новый total не доказывает успешность
+полного реального сбора или полноту других источников.
+
+Добавлены requestedPage, responsePage и totalHeaderSources. Они содержат только
+числа/статические имена заголовков; расширенные headerValues/headers также
+обезличены. Команда диагностики выше обновлена; новый запуск получает свежий UUID.
+Не публикуйте архив результатов, реальные медицинские записи, профили или URL.
+
+23 новых теста в virtual-journal-pagination-aliases.test.mjs проверяют новый
+контракт, старые форматы и их сочетания, конфликты total/размера/страницы,
+ошибочные значения, пустые/короткие/многостраничные ответы, дубли, смену total,
+сопоставление/поздние ответы и настоящие fetch/XHR-hook в VM. Дополнительный VM flow
+проходит через engine/bridge/старый экспорт с 276 вымышленными медицинскими
+записями и ровно штатным числом запросов fixture. В основном наборе 204 PASS,
+Architecture 2 — 16 PASS. Native MV3 E2E BLOCKED политикой; реальная повторная
+проверка текущей сборки NOT RUN. Установочный ZIP проверяется по CRC и runtime SHA-256.
+
+В этой корректировке runtime меняется только в marks-api-hook.js и
+virtual-journal-model.js. Engine/JournalSwitcher, старый сборщик, auth,
+расчёты и медицинские поправки, CSV/XLSX, manifest и стили не изменены.

@@ -38,7 +38,7 @@ test('confirmed MESH marks contract: Pages=1, Pagesize=300, total entries=65, no
   assert.equal(d.pageSize, 300);
   assert.equal(d.mappingStatus, 'matched');
   assert.equal(d.paginationStatus, 'complete');
-  assert.deepEqual(d.headers, { pages: true, pageSize: true, totalEntries: true, totalCount: false });
+  assert.deepEqual(d.headers, { pages: true, pageSize: true, totalEntries: true, totalCount: false, totalEntriesPlain: false, page: false, perPage: false });
 });
 
 for (const pages of [0, 1]) test(`explicit zero entries with Pages=${pages} is empty, not missing`, () => {
@@ -147,7 +147,7 @@ test('historical mapping counter cannot relabel a current pagination-only blocke
   await assert.rejects(new api.DataReadinessController(f.store, 1).wait(f.current), { code: 'VJE_PAGINATION_UNCONFIRMED' });
 });
 
-for (const transport of ['fetch', 'XHR']) test(`${transport} reads only four pagination headers, preserves native result, and feeds the MESH contract to the model`, async () => {
+for (const transport of ['fetch', 'XHR']) test(`${transport} reads only seven pagination headers, preserves native result, and feeds the MESH contract to the model`, async () => {
   const posts = [], reads = [], payload = rows(65);
   const values = { pages: '1', pagesize: '300', 'x-pagination-total-entries': '65' };
   const get = name => { reads.push(name.toLowerCase()); return values[name.toLowerCase()] ?? null; };
@@ -172,7 +172,7 @@ for (const transport of ['fetch', 'XHR']) test(`${transport} reads only four pag
   const result = posts.find(p => p.type === 'response');
   assert.equal(result.pagination.totalEntries, 65);
   assert.equal(result.pagination.headers.totalCount, false);
-  assert.deepEqual(reads.sort(), ['pages', 'pagesize', 'x-pagination-total-entries', 'x-total-count'].sort());
+  assert.deepEqual(reads.sort(), ['pages', 'pagesize', 'x-pagination-total-entries', 'x-total-count', 'total-entries', 'page', 'per-page'].sort());
   const f = fixture();
   assert.equal(f.store.accept({ ...result, runId: f.current.runId, operationId: f.current.operationId }), 'nonempty');
   values.pages = 'synthetic-invalid-header-never-copy';
