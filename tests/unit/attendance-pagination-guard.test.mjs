@@ -70,7 +70,17 @@ for (const transport of ['fetch', 'xhr']) test(`passive legacy attendance covera
     second.getResponseHeader = key => ({ page: '2', pages: '2', pagesize: '300', 'per-page': '300', 'total-entries': '319' })[key] ?? null;
     second.open('GET', '/api/ej/core/teacher/v1/attendances?group_ids=401&page=2&per_page=1000'); second.send();
     assert.equal(ctx.__MESH_HELPER_ATTENDANCE_PROGRESS__.state('401').complete, true);
+    assert.equal(ctx.__MESH_HELPER_ATTENDANCE_PROGRESS__.capture('401').length,319);
+    assert.equal(ctx.__MESH_HELPER_ATTENDANCE_PROGRESS__.capture('402'),null);
     assert.equal(calls.length, 2, 'only the two fixture-issued requests were sent');
   }
   assert.equal(ctx.__MESH_HELPER_ATTENDANCE_PROGRESS__.state('402').observed, false);
+});
+
+// The legacy API store may have changed or accumulated other groups; a proven
+// page set must be the exact source of the guarded snapshot.
+test('attendance capture prefers the scoped complete page set over a stale legacy array',()=>{
+ const a=loadModule('class-auto-loader.js',{expose:['captureAttendances'],location:{pathname:'/journal/grade/401'},
+  window:{__MESH_HELPER_API__:{attendances:[{id:999,student_profile_id:9990}]},__MESH_HELPER_ATTENDANCE_PROGRESS__:{capture:id=>id==='401'?[{id:1,student_profile_id:4010}]:null}}});
+ assert.equal(a.exposed.captureAttendances()[0].student_profile_id,4010);
 });

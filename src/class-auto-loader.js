@@ -370,6 +370,8 @@
   }
 
   function captureAttendances() {
+    const owned = window.__MESH_HELPER_ATTENDANCE_PROGRESS__?.capture?.(currentJournalIdFromPath());
+    if (Array.isArray(owned)) return owned;
     const api = window.__MESH_HELPER_API__ || {};
     return Array.isArray(api.attendances) ? api.attendances : [];
   }
@@ -1100,7 +1102,7 @@
 
     const prepareStartedAt = perf?.now();
     const marks = found ? captureMarksForJournal(journalId) : [];
-    const attendances = captureAttendances();
+    let attendances = captureAttendances();
     const medicalRecommendations = captureMedicalRecommendations();
     const lessonDates = captureLessonDates();
     const heldLessons = countHeldLessons();
@@ -1123,6 +1125,7 @@
       batch.status = "error"; batch.errorMessage = finalAttendance.code || "ATTENDANCE_PAGINATION_INCOMPLETE";
       await setStorage(STORAGE_KEY, batch); return;
     }
+    if (finalAttendance?.observed) attendances = captureAttendances();
     const resultStartedAt = perf?.now();
     item.status = found ? "done" : "empty";
     batch.results[journalId] = { text: item.text, classLabel: item.classLabel, count: marks.length, marks, attendances, medicalRecommendations, lessonDates, heldLessons, students, ...(lessonComments ? { lessonComments } : {}), capturedAt: Date.now() };

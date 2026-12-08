@@ -6,7 +6,7 @@
     "src/admin-drawer.css": "53ff6506f782caf7af3c44671cf15e54374808ac6867ca994b093859b90154d4",
     "src/admin-drawer.js": "eb5c38857b8e1fe09bb0edb13a75e3c62f19b97b75f0cb010a6ad955989158c9",
     "src/background.js": "b7c4a12d66c9dd1486112f4c2d6aef9f2fa69cd028092c00b4a63bc742b33d94",
-    "src/class-auto-loader.js": "16fcb39b2beac8bf6eb5aee10a8179455a94d5e6c7601a43fe2519b8e229ce7c",
+    "src/class-auto-loader.js": "49b5b0eddc0cb3a872569553bcb7df053e0f0a889fad2dedb42f95afaf1b86db",
     "src/class-panel.css": "a247106610e696768326211686d0d7f00a92a01f6db439296b6d795899f12ce7",
     "src/class-workbook.js": "0750359fa82442faff7689b8820daa285e419748d4bec87400c12a4911463fc1",
     "src/clean-panel.js": "80e02e71965282b62a91c5cc156a40446786f133b1967c6b21f04f8d5178fd42",
@@ -16,7 +16,7 @@
     "src/highlight-toggle.js": "fad2c7552537f2df1e3db827f7533ac766b74f573baff28e277aa3f15a763bd9",
     "src/homework-check-drawer.js": "74a950a6bc5e251e16026a2449802aa986dce53938a03c3cd9f64f4063cd11cd",
     "src/hybrid-counter.js": "65adb35ba9aeff62e1c8798f944043399ab377d13f2a1469842cf08e0bc543ce",
-    "src/marks-api-bridge.js": "12eff1b86c055f55bf37b3ddcc084125c0731f36d26c50ad41d01c3752ef6cd2",
+    "src/marks-api-bridge.js": "5d49ccd549e26e074eecf998f975c4176d2dfac08ba9f1727818a28fff69bf32",
     "src/marks-api-hook.js": "89c519962b8cd0e14f3fe828a55e5e403fd46b7c5bf9bc2001f5419330400a03",
     "src/memo.css": "9675d84eb747194fbbbf72691752ed690942680a2894b6c229c22d10bafdbdd5",
     "src/memo.html": "0aacc2cff7d5ef7feb221ed4d37108762537cd51406f284fa01268fe02c239d3",
@@ -31,5 +31,5 @@
     "src/virtual-journal-model.js": "585ed86bc9bef73340fb044ca1c8f62e9bbe2b3f09054836b27da04b400269df"
   },
   "baseCommit": "b2912c5d549c82a7048b77b8c89a7b5444f3a50a",
-  "updateReason": "Authorized isolated experimental correction of legacy teacher attendance readiness: passive route-scoped fetch/XHR coverage, pending pages and explicit fail-closed timeout. Only class-auto-loader, hook and bridge changed; formulas, workbook, manifest, permissions and other collectors preserved."
+  "updateReason": "Experimental legacy attendance guard: capture the exact complete route-scoped page set and recheck after comments, preventing stale or accumulated arrays from entering a guarded result. No formulas, workbook, manifest or authorization changes."
 }

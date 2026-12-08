@@ -94,6 +94,9 @@
     return { observed: true, complete: ["empty", "nonempty"].includes(source.status),
       status: source.status, pending: [...context.inFlight.values()].filter(kind => kind === "attendances").length,
       code: source.error || (context.fatal === "VJE_ACCESS_DENIED" ? context.fatal : null) };
+  }, capture(groupId) {
+    const state = this.state(groupId);
+    return state.complete && !state.code ? structuredClone(attendanceStore.current.sources.attendances.data) : null;
   } });
   window.addEventListener("message", event => {
     const p = event.data, model = window.__MESH_VIRTUAL_JOURNAL_MODEL__;
