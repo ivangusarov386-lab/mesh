@@ -84,6 +84,35 @@
     }
   }
 
+  // Independent of the optional VJE. Only the current route's explicitly scoped
+  // attendance requests may delay the old teacher collector.
+  let attendanceStore = null;
+  window.__MESH_HELPER_ATTENDANCE_PROGRESS__ = Object.freeze({ state(groupId) {
+    const context = attendanceStore?.current;
+    if (!context || context.groupId !== String(groupId)) return { observed: false };
+    const source = context.sources.attendances;
+    return { observed: true, complete: ["empty", "nonempty"].includes(source.status),
+      status: source.status, pending: [...context.inFlight.values()].filter(kind => kind === "attendances").length,
+      code: source.error || (context.fatal === "VJE_ACCESS_DENIED" ? context.fatal : null) };
+  } });
+  window.addEventListener("message", event => {
+    const p = event.data, model = window.__MESH_VIRTUAL_JOURNAL_MODEL__;
+    if (!model || event.source !== window || event.origin !== location.origin || p?.source !== "mesh-helper-attendance" || p.version !== 1 ||
+        !["request-start", "response"].includes(p.type) || p.kind !== "attendances" || typeof p.runId !== "string" || p.runId.length > 100 ||
+        typeof p.operationId !== "string" || typeof p.requestId !== "string" || p.requestId.length > 150) return;
+    const groupId = location.pathname.match(/\/journal\/grade\/(\d+)\/?$/)?.[1];
+    if (!groupId || p.groupId !== groupId || p.scope?.groupIds?.length !== 1 || p.scope.groupIds[0] !== groupId) return;
+    if (p.type === "request-start" && (!attendanceStore || attendanceStore.runId !== p.runId || attendanceStore.current.groupId !== groupId)) {
+      attendanceStore = new model.IsolatedJournalStore(p.runId);
+      const context = attendanceStore.begin(groupId);
+      attendanceStore.operations.delete(context.operationId); context.operationId = p.operationId;
+      attendanceStore.operations.set(context.operationId, context);
+    }
+    if (!attendanceStore || attendanceStore.current.operationId !== p.operationId) return;
+    if (p.type === "request-start") attendanceStore.start(p); else attendanceStore.accept(p);
+    window.dispatchEvent(new CustomEvent("mesh-helper-attendance-progress"));
+  });
+
   function deepFindArray(payload, names = []) {
     const seen = new Set();
     const queue = [payload];

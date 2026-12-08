@@ -318,16 +318,20 @@
 
   function waitForApiKind(kind, fallbackMs = 4000) {
     const GRACE_MS = 1200;
-    const FALLBACK_MS = fallbackMs;
+    const FALLBACK_MS = kind === "attendances" && window.__MESH_HELPER_ATTENDANCE_PROGRESS__ ? Math.max(fallbackMs, MARKS_WAIT_TIMEOUT_MS) : fallbackMs;
     const startedAt = perf?.now();
     return new Promise((resolve) => {
       let done = false;
+      const attendanceState = () => kind === "attendances" ? window.__MESH_HELPER_ATTENDANCE_PROGRESS__?.state(currentJournalIdFromPath()) : null;
       const finish = reason => {
         if (done) return;
+        const progress = attendanceState();
+        if (progress?.observed && !progress.complete && !progress.code && reason !== "timeout") return;
         done = true;
         window.removeEventListener("mesh-helper-api-updated", onUpdate);
+        window.removeEventListener("mesh-helper-attendance-progress", onProgress);
         perf?.span("wait_api", kind, reason, startedAt, { responseState: perf.state(kind) });
-        resolve();
+        resolve(progress?.observed ? { ok: progress.complete && !progress.code, code: progress.code || (progress.complete ? null : "ATTENDANCE_PAGINATION_INCOMPLETE") } : { ok: true, coverage: "unobserved" });
       };
       const grace = (reason = "grace") => {
         const timerStart = perf?.now();
@@ -339,11 +343,13 @@
       const onUpdate = (event) => {
         if (event?.detail?.kind === kind) grace();
       };
+      const onProgress = () => { const p = attendanceState(); if (p?.code) finish("error"); else if (p?.complete) grace(); };
       window.addEventListener("mesh-helper-api-updated", onUpdate);
+      if (kind === "attendances") { window.addEventListener("mesh-helper-attendance-progress", onProgress); onProgress(); }
       const current = window.__MESH_HELPER_API__?.[kind];
       if (Array.isArray(current) && current.length) {
         grace("cached");
-        return;
+        if (kind !== "attendances") return;
       }
       const timerStart = perf?.now();
       setTimeout(() => {
@@ -1077,7 +1083,7 @@
     item.status = "loading";
     await setStorage(STORAGE_KEY, batch);
 
-    const [found] = await Promise.all([waitForMarks(), waitForApiKind("studentProfiles"), waitForApiKind("attendances"), waitForApiKind("schedule", 12000), waitForApiKind("medicalRecommendations")]);
+    const [found, , attendanceReadiness] = await Promise.all([waitForMarks(), waitForApiKind("studentProfiles"), waitForApiKind("attendances"), waitForApiKind("schedule", 12000), waitForApiKind("medicalRecommendations")]);
 
     const freshCheck = await getStorage(STORAGE_KEY);
     if (!freshCheck || freshCheck.status !== "running") {
@@ -1085,6 +1091,11 @@
       if (perf?.active) await perf.flush();
       log("Сбор остановлен пользователем — не продолжаю.");
       return;
+    }
+
+    if (attendanceReadiness?.ok === false) {
+      batch.status = "error"; batch.errorMessage = attendanceReadiness.code;
+      await setStorage(STORAGE_KEY, batch); return;
     }
 
     const prepareStartedAt = perf?.now();
@@ -1106,6 +1117,11 @@
     if (lessonComments) {
       const afterComments = await getStorage(STORAGE_KEY);
       if (afterComments?.status !== "running" || afterComments.currentIndex !== batch.currentIndex) return;
+    }
+    const finalAttendance = window.__MESH_HELPER_ATTENDANCE_PROGRESS__?.state(journalId);
+    if (finalAttendance?.observed && (!finalAttendance.complete || finalAttendance.code)) {
+      batch.status = "error"; batch.errorMessage = finalAttendance.code || "ATTENDANCE_PAGINATION_INCOMPLETE";
+      await setStorage(STORAGE_KEY, batch); return;
     }
     const resultStartedAt = perf?.now();
     item.status = found ? "done" : "empty";

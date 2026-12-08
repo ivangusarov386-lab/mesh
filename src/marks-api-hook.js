@@ -131,8 +131,8 @@
     return true;
   }
 
-  function virtualRequest(urlText, method) {
-    if (!virtualContext || method !== "GET") return null;
+  function virtualRequest(urlText, method, context = virtualContext) {
+    if (!context || method !== "GET") return null;
     try {
       const url = new URL(urlText, location.origin);
       if (url.origin !== location.origin) return null;
@@ -191,13 +191,30 @@
       const filters = Object.fromEntries(filterKeys.filter(key => url.searchParams.has(key))
         .map(key => [key, url.searchParams.getAll(key).map(value => dateKeys.has(key) ? date(value) : value)]));
       return {
-        ...virtualContext, requestId: virtualContext.operationId + "." + (++virtualRequestSequence),
+        ...context, requestId: context.operationId + "." + (++virtualRequestSequence),
         kind, startedAt: performance.timeOrigin + performance.now(), scope: { groupIds: [...new Set(groups)], subjectId: url.searchParams.get("subject_id"),
           page: positive("page"), perPage: positive("per_page"), dictionaryId: dictionary?.[2] || null,
           filters, unrecognizedParameters, unrecognizedParameterNames, unknownParametersTruncated: unknownNames.length > 20,
           lessonIds: ids("schedule_lesson_ids"), studentIds: ids("student_profile_ids"), dateFrom: from, dateTo: to, dateIssue },
       };
     } catch { return null; }
+  }
+
+  // Passive legacy collector guard. Captures scope at request start, never credentials.
+  function attendanceRequest(urlText, method) {
+    try {
+      const target = new URL(urlText, location.origin);
+      if (target.origin !== location.origin || target.pathname !== "/api/ej/core/teacher/v1/attendances") return null;
+      const groupId = location.pathname.match(/\/journal\/grade\/(\d+)\/?$/)?.[1];
+      if (!groupId) return null;
+      const runId = "attendance." + performance.timeOrigin;
+      const request = virtualRequest(urlText, method, { runId, operationId: runId + "." + groupId, groupId });
+      return request?.scope.groupIds.length === 1 && request.scope.groupIds[0] === groupId ? request : null;
+    } catch { return null; }
+  }
+  function postAttendance(request, type, fields = {}) {
+    if (request == null) return;
+    window.postMessage({ source: "mesh-helper-attendance", type, version: 1, ...request, ...fields }, location.origin);
   }
 
   function readPaginationHeaders(get) {
@@ -295,20 +312,22 @@
     post("marks-mutated", url, payload || {});
   }
 
-  function readJsonSafely(response, url, kind, request = null) {
+  function readJsonSafely(response, url, kind, request = null, attendance = null) {
     try {
       if (!response || response.status >= 400) {
         postVirtual(request, response?.status || 0, null, false);
+        postAttendance(attendance, "response", { status: response?.status || 0, parsed: false });
         return;
       }
-      const pagination = request ? readPaginationHeaders(name => response.headers?.get?.(name)) : null;
+      const pagination = request || attendance ? readPaginationHeaders(name => response.headers?.get?.(name)) : null;
       response.clone().json().then(payload => {
         postVirtual(request, response.status, payload, true, pagination);
+        postAttendance(attendance, "response", { status: response.status, payload, parsed: true, pagination });
         if (kind === "marks") postMarks(url, payload, request);
         else if (kind === "api") post("api-response", url, payload, request);
         else if (kind === "mutation") postMutation(url, payload);
-      }).catch(() => postVirtual(request, response.status, null, false, pagination));
-    } catch { postVirtual(request, response?.status || 0, null, false); }
+      }).catch(() => { postVirtual(request, response.status, null, false, pagination); postAttendance(attendance, "response", { status: response.status, parsed: false, pagination }); });
+    } catch { postVirtual(request, response?.status || 0, null, false); postAttendance(attendance, "response", { status: response?.status || 0, parsed: false }); }
   }
 
   const originalFetch = window.fetch;
@@ -317,6 +336,8 @@
       const url = normalizeUrl(input);
       const method = String(init?.method || input?.method || "GET").toUpperCase();
       const request = virtualRequest(url, method);
+      const attendance = attendanceRequest(url, method);
+      postAttendance(attendance, "request-start");
       const legacy = isTargetUrl(url);
       if (!legacy && !request) return originalFetch.apply(this, arguments);
       if (request) window.postMessage({ source: "mesh-helper-vje", type: "request-start", version: 1, ...request }, location.origin);
@@ -325,11 +346,12 @@
           const kind = legacy ? (isMarksListUrl(url) && method === "GET" ? "marks" :
             method === "GET" && isExtraApiUrl(url) ? "api" :
             method !== "GET" && isAnyMarksUrl(url) ? "mutation" : null) : null;
-          if (kind || request) readJsonSafely(response, url, kind, request);
+          if (kind || request) readJsonSafely(response, url, kind, request, attendance);
         } catch { postVirtual(request, response.status, null, false); }
         return response;
       }, error => {
         postVirtual(request, 0, null, false);
+        postAttendance(attendance, "response", { status: 0, parsed: false });
         throw error;
       });
     };
@@ -346,11 +368,14 @@
     };
     OriginalXHR.prototype.send = function meshHelperXhrSend() {
       const request = virtualRequest(this.__meshHelperUrl, this.__meshHelperMethod || "GET");
+      const attendance = attendanceRequest(this.__meshHelperUrl, this.__meshHelperMethod || "GET");
+      postAttendance(attendance, "request-start");
       if (!isTargetUrl(this.__meshHelperUrl) && !request) return originalSend.apply(this, arguments);
       if (request) window.postMessage({ source: "mesh-helper-vje", type: "request-start", version: 1, ...request }, location.origin);
       this.__meshHelperVirtualRequestId = request?.requestId || null;
       const virtualResult = (status, payload, parsed, pagination = null) => {
         if (request && this.__meshHelperVirtualRequestId === request.requestId) postVirtual(request, status, payload, parsed, pagination);
+        postAttendance(attendance, "response", { status, payload, parsed, pagination });
       };
       this.addEventListener("load", function () {
         const url = this.__meshHelperUrl;
@@ -358,7 +383,7 @@
         let pagination = null;
         try {
           if (this.status >= 400) { virtualResult(this.status, null, false); return; }
-          pagination = request ? readPaginationHeaders(name => this.getResponseHeader?.(name)) : null;
+          pagination = request || attendance ? readPaginationHeaders(name => this.getResponseHeader?.(name)) : null;
           const payload = this.responseText ? JSON.parse(this.responseText) : {};
           virtualResult(this.status, payload, true, pagination);
           if (!isTargetUrl(url)) return;
@@ -367,7 +392,7 @@
           else if (method !== "GET" && isAnyMarksUrl(url)) postMutation(url, payload);
         } catch { virtualResult(this.status, null, false, pagination); }
       });
-      if (request) {
+      if (request || attendance) {
         this.addEventListener("error", () => virtualResult(0, null, false));
         this.addEventListener("abort", () => virtualResult(0, null, false));
         this.addEventListener("timeout", () => virtualResult(0, null, false));
