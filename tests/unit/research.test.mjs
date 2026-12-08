@@ -92,7 +92,7 @@ test('access denial is fatal even if ambiguous, late or after a prior nonfatal e
   assert.equal(ledger.accessDenied, true);
 });
 
-test('build adapters preserve the original A resume/calculation bodies and exact virtual switcher body', () => {
+test('build adapters preserve the original A resume/calculation bodies and bounded instrumented virtual switcher', () => {
   const original = read('src/class-auto-loader.js'), adapted = coreAdapter(original);
   const resume = original.slice(original.indexOf('  async function resumeIfRunning()'), original.indexOf('  window.__MESH_HELPER_CLASS_AUTO_LOADER__'));
   assert.ok(adapted.includes(resume));
@@ -109,7 +109,11 @@ test('build adapters preserve the original A resume/calculation bodies and exact
   }
   assert.ok(calc.includes('downloadWorkbook: (_filename, sheets)'));
   const engine = read('src/virtual-journal-engine.js');
-  assert.ok(switcherAdapter(engine).includes(engine.slice(engine.indexOf('  function waitDOM'), engine.indexOf('  function activate'))));
+  const expected = engine.slice(engine.indexOf('    target(groupId)'), engine.indexOf('    async select(groupId'))
+    .replaceAll('if (error.code === "VJE_STOPPED") throw error;', 'if (error.code !== "VJE_SWITCH_UNAVAILABLE") throw error;');
+  assert.ok(switcherAdapter(engine).includes(expected));
+  assert.ok(switcherAdapter(engine).includes('setInterval(check, 100)'));
+  assert.ok(switcherAdapter(engine).includes("this.trace.phase='route'"));
   assert.equal(domAdapter(read('src/hybrid-counter.js')).includes('new MutationObserver'), false);
 });
 

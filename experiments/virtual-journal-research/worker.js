@@ -75,6 +75,11 @@ async function snapshot(message, sender) {
       run.phase = 'B'; run.index = 0; run.phaseStartedAt = Date.now();
       await chrome.storage.local.remove(BATCH); await publish(run);
       await chrome.tabs.update(run.tabId, { url: url(run.queue[0].id) });
+    } else if (message.snapshot?.baselineCaptureFailed) {
+      const batch=(await chrome.storage.local.get(BATCH))[BATCH];
+      if (!batch || batch.researchRunId!==run.runId) return {ok:false};
+      batch.status='running'; batch.currentIndex=index+1; delete batch.errorMessage;
+      await chrome.storage.local.set({[BATCH]:batch}); await publish(run); await chrome.tabs.update(run.tabId,{url:url(run.queue[index+1].id)});
     } else await publish(run);
   } else {
     run.index++;
@@ -114,7 +119,11 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     }
     if (message.type === 'capture-gap') {
       if (run?.status === 'running' && run.tabId === sender.tab?.id && run.runId === message.runId) {
-        run.captureGaps = (run.captureGaps || 0) + (Number.isSafeInteger(message.count) && message.count >= 1 && message.count <= 1000 ? message.count : 1); await publish(run);
+        const count=Number.isSafeInteger(message.count)&&message.count>=1&&message.count<=1000?message.count:1;
+        const reason=['BEFORE_CONTEXT','NON_GET','UNCLASSIFIED_ROUTE','INVALID_SCOPE'].includes(message.reason)?message.reason:'UNCLASSIFIED';
+        const phase=message.phase==='active'?'active':'before-context';
+        run.captureGaps=(run.captureGaps||0)+count; run.captureGapReasons ||= {}; const key=reason+'/'+phase;
+        run.captureGapReasons[key]=(run.captureGapReasons[key]||0)+count; await publish(run);
       }
       return { ok: true };
     }

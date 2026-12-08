@@ -98,14 +98,14 @@ test('X-Total-Count still works alone or alongside consistent MESH headers', () 
   }
 });
 
-test('missing totals and incomplete MESH headers stay partial per source; no inheritance from marks', () => {
+test('missing totals stay partial per source; an explicit total does not require redundant headers', () => {
   const f = fixture(); accept(f, 2);
   assert.equal(f.store.accept(packet(f.current, [], metadata(), { kind: 'attendances' })), 'partial');
   assert.equal(f.store.sourceDiagnostics().attendances.paginationReason, 'TOTAL_HEADER_MISSING');
   assert.equal(f.store.sourceDiagnostics().attendances.headers.pages, false);
   const g = fixture();
-  assert.equal(accept(g, 2, metadata({ totalEntries: 2 })), 'partial');
-  assert.equal(g.store.sourceDiagnostics().marks.paginationReason, 'MESH_HEADERS_INCOMPLETE');
+  assert.equal(accept(g, 2, metadata({ totalEntries: 2 })), 'nonempty');
+  assert.equal(g.store.sourceDiagnostics().marks.completenessStatus, 'complete-by-total');
 });
 
 test('mapping and pagination blockers are independent and both survive deadline diagnostics', async () => {

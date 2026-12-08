@@ -215,5 +215,5 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-
   assert.equal(doc.__MESH_HELPER_API__.studentProfiles[0].id, 4030);
   assert.equal(JSON.stringify(values.meshHelperVirtualJournalDiagnostic).includes('Вымышленный'), false);
   assert.equal(JSON.stringify(values.meshHelperVirtualJournalDiagnostic).includes('200001'), false);
-  assert.equal(packets.filter(packet => packet.type === 'request-start').length, 16);
+  assert.equal(packets.filter(packet => packet.source === 'mesh-helper-vje' && packet.type === 'request-start').length, 16);
 });

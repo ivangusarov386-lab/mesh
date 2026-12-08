@@ -56,7 +56,7 @@
     const size = effectiveSize ?? requestedSize;
     const derivedPages = total !== null && Number.isSafeInteger(size) && size > 0 ? Math.ceil(total / size) || 1 : null;
     const pages = values.pages ?? derivedPages;
-    const incompleteMesh = headers.totalEntries && !headers.totalCount && !headers.totalEntriesPlain && (!headers.pages || effectiveSize === null);
+    // Each supported explicit total is sufficient; other present headers must agree.
     let error = null;
     if (invalid.size) error = "VJE_PAGINATION_HEADER_INVALID";
     else if (!Number.isInteger(page) || page < 1 || page > 1000 || derivedPages > 1000 ||
@@ -77,12 +77,13 @@
         (page < pages && records.length !== size || pages > 1 && page === pages && records.length === 0)) error = "VJE_PAGE_RECORD_COUNT_MISMATCH";
     const pagesProof = values.pages !== null && effectiveSize !== null;
     return { headers, values, invalidHeaders: [...invalid], total, page, requestedPage, responsePage: values.page, size, requestedSize, effectiveSize, pages, pagesProof, error,
-      proof: total !== null && !incompleteMesh,
-      reason: total === null ? pagesProof ? "PAGES_SEMANTICS_UNCONFIRMED" : "TOTAL_HEADER_MISSING" : incompleteMesh ? "MESH_HEADERS_INCOMPLETE" : null };
+      proof: total !== null,
+      reason: total === null ? pagesProof ? "PAGES_SEMANTICS_UNCONFIRMED" : "TOTAL_HEADER_MISSING" : null };
   }
 
   class IsolatedJournalStore {
-    constructor(runId, { confirmedPageCountKinds = [] } = {}) {
+    constructor(runId, { confirmedPageCountKinds = [], researchDependencies = false } = {}) {
+      this.researchDependencies = researchDependencies === true;
       this.runId = runId;
       // Trusted adapter policy, never derived from page packets. Production has no
       // confirmed Pages-as-total-pages contract yet; tests supply synthetic evidence.
@@ -182,6 +183,12 @@
       source.completenessStatus = meta.error ? "error" : source.paginationStatus === "complete" ? "complete-by-total" : "unconfirmed";
       source.completenessMethod = source.completenessStatus === "complete-by-total" ? "total" : null;
     }
+    dependencyReady(context, kind) {
+      const source = context.sources[kind];
+      if ([...context.inFlight.values()].includes(kind)) return false;
+      return ["empty", "nonempty"].includes(source.status) || this.researchDependencies &&
+        source.mappingStatus === "matched" && !source.error && source.pages.size > 0;
+    }
     defer(context, source, packet, meta) {
       this.mapping(context, source, "pending", "DEPENDENCY_NOT_READY");
       if (meta.error) return this.paginationFailure(source, meta.error);
@@ -264,7 +271,7 @@
       const groups = packet.scope?.groupIds;
       let belongs = Array.isArray(groups) && groups.length === 1 && id(groups[0]) === context.groupId;
       if (belongs && packet.kind === "medicalRecommendations" && (packet.scope.dateFrom || packet.scope.dateTo)) {
-        if (!context.period || !["empty", "nonempty"].includes(context.sources.marks.status)) return this.defer(context, source, packet, meta);
+        if (!context.period || !this.dependencyReady(context, "marks")) return this.defer(context, source, packet, meta);
         if (packet.scope.dateFrom !== context.period.from || packet.scope.dateTo !== context.period.to) {
           this.mapping(context, source, "ambiguous", "MEDICAL_PERIOD_MISMATCH"); source.status = "partial";
           if (meta.error) return this.paginationFailure(source, meta.error);
@@ -273,7 +280,7 @@
       }
       if (Array.isArray(groups) && groups.length === 0 && ["lessonComments", "medicalRecommendations"].includes(packet.kind)) {
         const dependencies = packet.kind === "lessonComments" ? ["marks"] : ["marks", "studentProfiles"];
-        if (dependencies.some(kind => !["empty", "nonempty"].includes(context.sources[kind].status))) {
+        if (dependencies.some(kind => !this.dependencyReady(context, kind))) {
           return this.defer(context, source, packet, meta);
         }
         if (packet.kind === "lessonComments") {
@@ -297,6 +304,23 @@
         if (meta.error) return this.paginationFailure(source, meta.error);
         this.changed();
         return "ambiguous";
+      }
+      if (this.researchDependencies && packet.kind === "medicalRecommendations" && records) {
+        const students = new Set(context.sources.studentProfiles.data.map(profile => id(profile.id ?? profile.student_profile_id ?? profile.studentProfileId)));
+        if (context.sources.studentProfiles.mappingStatus !== "matched") return this.defer(context, source, packet, meta);
+        if (records.some(row => !students.has(id(row.student_profile_id ?? row.studentProfileId ?? row.student_profile?.id ?? row.student?.id)))) {
+          this.mapping(context, source, "ambiguous", "STUDENT_RELATION_UNCONFIRMED"); source.status = "partial";
+          this.changed(); return "ambiguous";
+        }
+      }
+      if (this.researchDependencies && packet.kind === "lessonComments" && records) {
+        if (!this.dependencyReady(context, "studentProfiles")) return this.defer(context, source, packet, meta);
+        const students = new Set(context.sources.studentProfiles.data.map(profile => id(profile.id ?? profile.student_profile_id ?? profile.studentProfileId)));
+        const lessons = new Set(packet.scope.lessonIds || context.sources.marks.data.map(row => id(row.schedule_lesson_id)).filter(Boolean));
+        if (records.some(row => !students.has(id(row.student_id)) || !lessons.has(id(row.schedule_lesson_id)) || typeof row.comment !== "string")) {
+          this.mapping(context, source, "ambiguous", "COMMENT_RECORD_RELATION_UNCONFIRMED"); source.status = "partial";
+          this.changed(); return "ambiguous";
+        }
       }
       this.mapping(context, source, "matched");
       if (packet.kind === "marks" && packet.scope.dateFrom && packet.scope.dateTo) {
@@ -324,6 +348,17 @@
       }
       if (!records || records.length > 50000 || records.some(record => !record || typeof record !== "object")) {
         source.status = "error"; source.error = "VJE_RESPONSE_SHAPE";
+        source.completenessStatus = "error"; source.completenessMethod = null; this.changed(); return "error";
+      }
+      if (packet.kind === "schedule" && records.some(record => {
+        if (!id(record.id)) return true;
+        if (record.date == null) return false;
+        if (!Array.isArray(record.date) || record.date.length !== 3 || !record.date.every(Number.isInteger)) return true;
+        const [year, month, day] = record.date;
+        const date = new Date(Date.UTC(year, month - 1, day));
+        return year < 100 || date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day;
+      })) {
+        source.status = "error"; source.error = "VJE_SCHEDULE_RESPONSE_SHAPE";
         source.completenessStatus = "error"; source.completenessMethod = null; this.changed(); return "error";
       }
       if (records.some(record => record.group_id != null && id(record.group_id) !== context.groupId)) {

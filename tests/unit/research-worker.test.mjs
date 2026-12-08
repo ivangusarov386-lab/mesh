@@ -83,3 +83,12 @@ test('unexpected document reload in B stops research, and a new start cannot ret
   assert.equal(f.values.meshResearchReport.status, 'running');
   assert.equal(f.values.meshResearchReport.journals[0].categories.marks.status, 'unavailable');
 });
+
+test('an incomplete baseline snapshot advances research without manufacturing an A result', async () => {
+  const f=fixture(), start=await f.rpc('start',{limit:2});
+  f.values.meshResearchBatch.status='error'; f.values.meshResearchBatch.errorMessage='ATTENDANCE_PAGINATION_INCOMPLETE';
+  await f.rpc('snapshot',{runId:start.runId,phase:'A',index:0,groupId:'401',snapshot:{status:'unavailable',baselineCaptureFailed:true,data:{},issues:['RESEARCH_BASELINE_CAPTURE_INCOMPLETE']}});
+  assert.equal(f.values.meshResearchBatch.status,'running'); assert.equal(f.values.meshResearchBatch.currentIndex,1);
+  assert.ok(f.tabs.updated.at(-1).url.includes('/402?'));
+  assert.equal(f.values.meshResearchPrivate.A[0].data.marks,undefined);
+});

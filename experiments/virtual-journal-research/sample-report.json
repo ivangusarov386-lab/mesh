@@ -2,16 +2,18 @@
   "synthetic": true,
   "environment": "Node VM fixtures",
   "timers": "virtualized; not a browser benchmark",
-  "schema": 1,
-  "runId": "67f08887-a94d-4a4f-b9d2-6564b48f9144",
-  "startedAt": 1796676878166,
+  "schema": 2,
+  "researchBuild": "ab-complex-2",
+  "baselineVariant": "legacy-with-attendance-page-guard",
+  "runId": "c6b97f15-3788-4b33-84ed-bde848a082a8",
+  "startedAt": 1796754547767,
   "status": "completed",
   "assessment": "differences-observed",
   "researchOnly": true,
   "verifiedWorkingExport": false,
   "completenessProvenByEquality": false,
   "total": 2,
-  "totalMs": 101,
+  "totalMs": 102,
   "periodConsistency": "matched",
   "journals": [
     {
@@ -1483,18 +1485,192 @@
         }
       },
       "commentsApplicable": true,
+      "commentsApplicability": {
+        "A": {
+          "status": "applicable",
+          "reason": "QUEUE_EXACT_SUBJECT"
+        },
+        "B": {
+          "status": "applicable",
+          "reason": "QUEUE_EXACT_SUBJECT"
+        }
+      },
+      "roster": {
+        "A": {
+          "metadataObserved": false,
+          "sets": "unconfirmed",
+          "profiles": 2,
+          "metadata": null,
+          "onlyProfiles": null,
+          "onlyMetadata": null,
+          "coverage": "unconfirmed-for-period",
+          "relation": "UNCONFIRMED_ID_DOMAIN"
+        },
+        "B": {
+          "metadataObserved": false,
+          "sets": "unconfirmed",
+          "profiles": 2,
+          "metadata": null,
+          "onlyProfiles": null,
+          "onlyMetadata": null,
+          "coverage": "unconfirmed-for-period",
+          "relation": "UNCONFIRMED_ID_DOMAIN"
+        }
+      },
+      "switch": {
+        "A": {
+          "routeMatched": false,
+          "routeChanged": false,
+          "apiGroupMatched": false,
+          "metadataGroupMatched": false,
+          "clicked": false,
+          "targetFound": false,
+          "phase": null,
+          "code": null,
+          "cause": null,
+          "apiOnly": false,
+          "documentUnchanged": false
+        },
+        "B": {
+          "routeMatched": true,
+          "routeChanged": false,
+          "apiGroupMatched": true,
+          "metadataGroupMatched": false,
+          "clicked": false,
+          "targetFound": false,
+          "phase": "prepare",
+          "code": null,
+          "cause": null,
+          "apiOnly": false,
+          "documentUnchanged": true
+        }
+      },
+      "homeworkRelations": {
+        "A": {
+          "requestedIds": null,
+          "responseIds": null,
+          "scheduleReferences": "null-or-absent",
+          "ownership": "unconfirmed",
+          "reason": "HOMEWORK_ID_RELATION_NOT_PROVEN"
+        },
+        "B": {
+          "requestedIds": null,
+          "responseIds": null,
+          "scheduleReferences": "null-or-absent",
+          "ownership": "unconfirmed",
+          "reason": "HOMEWORK_ID_RELATION_NOT_PROVEN"
+        }
+      },
+      "responseTiming": {
+        "A": {
+          "lastRequiredResponseMs": 7.54736328125,
+          "lastObservedRequiredResponseMs": 7.54736328125,
+          "coverage": "all-required-owned-responses-observed"
+        },
+        "B": {
+          "lastRequiredResponseMs": null,
+          "lastObservedRequiredResponseMs": 7.744140625,
+          "coverage": "unconfirmed"
+        }
+      },
+      "commentRelations": {
+        "A": {
+          "confirmed": null,
+          "unassigned": null,
+          "coverage": "observed-pairs-only",
+          "shape": "unconfirmed"
+        },
+        "B": {
+          "confirmed": null,
+          "unassigned": null,
+          "coverage": "observed-pairs-only",
+          "shape": "unconfirmed"
+        }
+      },
+      "commentCapture": {
+        "A": {
+          "status": "partial",
+          "reason": null
+        },
+        "B": {
+          "status": "partial",
+          "reason": null
+        }
+      },
+      "filterVariants": {
+        "marks": [
+          {
+            "ordinal": 1,
+            "status": "different",
+            "a": 2,
+            "b": 1,
+            "onlyA": 1,
+            "onlyB": 0
+          }
+        ],
+        "studentProfiles": [
+          {
+            "ordinal": 1,
+            "status": "observed-match",
+            "a": 2,
+            "b": 2,
+            "onlyA": 0,
+            "onlyB": 0
+          }
+        ],
+        "attendances": [
+          {
+            "ordinal": 1,
+            "status": "observed-match",
+            "a": 1,
+            "b": 1,
+            "onlyA": 0,
+            "onlyB": 0
+          }
+        ],
+        "schedule": [
+          {
+            "ordinal": 1,
+            "status": "observed-match",
+            "a": 1,
+            "b": 1,
+            "onlyA": 0,
+            "onlyB": 0
+          }
+        ],
+        "medicalRecommendations": [
+          {
+            "ordinal": 1,
+            "status": "unavailable",
+            "a": 1,
+            "b": null,
+            "onlyA": null,
+            "onlyB": null
+          }
+        ],
+        "lessonComments": [
+          {
+            "ordinal": 1,
+            "status": "observed-match",
+            "a": 1,
+            "b": 1,
+            "onlyA": 0,
+            "onlyB": 0
+          }
+        ]
+      },
       "A": {
         "status": "research-candidate",
-        "firstReadyMs": null,
+        "firstReadyMs": 8.402099609375,
         "readyLost": false,
-        "durationMs": 16.72998046875,
+        "durationMs": 17.603759765625,
         "visibility": "active"
       },
       "B": {
         "status": "research-candidate",
         "firstReadyMs": null,
         "readyLost": false,
-        "durationMs": 18.905517578125,
+        "durationMs": 16.566650390625,
         "visibility": "active"
       },
       "lateResponses": {
@@ -2983,18 +3159,192 @@
         }
       },
       "commentsApplicable": true,
+      "commentsApplicability": {
+        "A": {
+          "status": "applicable",
+          "reason": "QUEUE_EXACT_SUBJECT"
+        },
+        "B": {
+          "status": "applicable",
+          "reason": "QUEUE_EXACT_SUBJECT"
+        }
+      },
+      "roster": {
+        "A": {
+          "metadataObserved": false,
+          "sets": "unconfirmed",
+          "profiles": 2,
+          "metadata": null,
+          "onlyProfiles": null,
+          "onlyMetadata": null,
+          "coverage": "unconfirmed-for-period",
+          "relation": "UNCONFIRMED_ID_DOMAIN"
+        },
+        "B": {
+          "metadataObserved": false,
+          "sets": "unconfirmed",
+          "profiles": 2,
+          "metadata": null,
+          "onlyProfiles": null,
+          "onlyMetadata": null,
+          "coverage": "unconfirmed-for-period",
+          "relation": "UNCONFIRMED_ID_DOMAIN"
+        }
+      },
+      "switch": {
+        "A": {
+          "routeMatched": false,
+          "routeChanged": false,
+          "apiGroupMatched": false,
+          "metadataGroupMatched": false,
+          "clicked": false,
+          "targetFound": false,
+          "phase": null,
+          "code": null,
+          "cause": null,
+          "apiOnly": false,
+          "documentUnchanged": false
+        },
+        "B": {
+          "routeMatched": true,
+          "routeChanged": true,
+          "apiGroupMatched": true,
+          "metadataGroupMatched": false,
+          "clicked": true,
+          "targetFound": true,
+          "phase": "prepare",
+          "code": null,
+          "cause": null,
+          "apiOnly": false,
+          "documentUnchanged": true
+        }
+      },
+      "homeworkRelations": {
+        "A": {
+          "requestedIds": null,
+          "responseIds": null,
+          "scheduleReferences": "null-or-absent",
+          "ownership": "unconfirmed",
+          "reason": "HOMEWORK_ID_RELATION_NOT_PROVEN"
+        },
+        "B": {
+          "requestedIds": null,
+          "responseIds": null,
+          "scheduleReferences": "null-or-absent",
+          "ownership": "unconfirmed",
+          "reason": "HOMEWORK_ID_RELATION_NOT_PROVEN"
+        }
+      },
+      "responseTiming": {
+        "A": {
+          "lastRequiredResponseMs": 6.14404296875,
+          "lastObservedRequiredResponseMs": 6.14404296875,
+          "coverage": "all-required-owned-responses-observed"
+        },
+        "B": {
+          "lastRequiredResponseMs": null,
+          "lastObservedRequiredResponseMs": 11.434326171875,
+          "coverage": "unconfirmed"
+        }
+      },
+      "commentRelations": {
+        "A": {
+          "confirmed": null,
+          "unassigned": null,
+          "coverage": "observed-pairs-only",
+          "shape": "unconfirmed"
+        },
+        "B": {
+          "confirmed": null,
+          "unassigned": null,
+          "coverage": "observed-pairs-only",
+          "shape": "unconfirmed"
+        }
+      },
+      "commentCapture": {
+        "A": {
+          "status": "partial",
+          "reason": null
+        },
+        "B": {
+          "status": "partial",
+          "reason": null
+        }
+      },
+      "filterVariants": {
+        "marks": [
+          {
+            "ordinal": 1,
+            "status": "observed-match",
+            "a": 2,
+            "b": 2,
+            "onlyA": 0,
+            "onlyB": 0
+          }
+        ],
+        "studentProfiles": [
+          {
+            "ordinal": 1,
+            "status": "observed-match",
+            "a": 2,
+            "b": 2,
+            "onlyA": 0,
+            "onlyB": 0
+          }
+        ],
+        "attendances": [
+          {
+            "ordinal": 1,
+            "status": "observed-match",
+            "a": 1,
+            "b": 1,
+            "onlyA": 0,
+            "onlyB": 0
+          }
+        ],
+        "schedule": [
+          {
+            "ordinal": 1,
+            "status": "unavailable",
+            "a": 1,
+            "b": null,
+            "onlyA": null,
+            "onlyB": null
+          }
+        ],
+        "medicalRecommendations": [
+          {
+            "ordinal": 1,
+            "status": "observed-match",
+            "a": 1,
+            "b": 1,
+            "onlyA": 0,
+            "onlyB": 0
+          }
+        ],
+        "lessonComments": [
+          {
+            "ordinal": 1,
+            "status": "observed-match",
+            "a": 1,
+            "b": 1,
+            "onlyA": 0,
+            "onlyB": 0
+          }
+        ]
+      },
       "A": {
         "status": "research-candidate",
-        "firstReadyMs": null,
+        "firstReadyMs": 7.02783203125,
         "readyLost": false,
-        "durationMs": 16.396728515625,
+        "durationMs": 14.48974609375,
         "visibility": "active"
       },
       "B": {
         "status": "research-candidate",
         "firstReadyMs": null,
         "readyLost": false,
-        "durationMs": 14.041748046875,
+        "durationMs": 14.03076171875,
         "visibility": "active"
       },
       "lateResponses": {
@@ -3029,21 +3379,22 @@
   ],
   "captureStartCoverage": "unconfirmed",
   "captureGapsObserved": 0,
+  "captureGapReasons": {},
   "networkStatuses": {},
   "modes": {
     "A": {
       "documents": 2,
-      "durationMs": 49,
+      "durationMs": 48,
       "snapshots": 2
     },
     "B": {
       "documents": 1,
-      "durationMs": 45,
+      "durationMs": 43,
       "snapshots": 2
     }
   },
   "reasons": [],
   "observationMs": 30000,
-  "finalTableCalculationMs": 7,
+  "finalTableCalculationMs": 10,
   "settingsStable": true
 }

@@ -70,7 +70,9 @@ export function commentFormatterAdapter(code) {
   return code.slice(0, end) + '\n})();';
 }
 export function hookAdapter(code) {
-  code = once(code, 'if (!request) return;', "if (!request) { window.postMessage({ source: 'mesh-research-capture-gap' }, location.origin); return; }");
+  code = once(code, 'const kind = paths[url.pathname] ||', 'const metadata = url.pathname.match(/^\\/api\\/ej\\/plan\\/teacher\\/v1\\/groups(?:\\/(\\d+))?$/);\n      const kind = metadata ? "groupMetadata" : paths[url.pathname] ||');
+  code = once(code, '.flatMap(key => url.searchParams.getAll(key)).flatMap(value => value.split(","));', '.flatMap(key => url.searchParams.getAll(key)).flatMap(value => value.split(",")).concat(metadata?.[1] ? [metadata[1]] : []);');
+  code = once(code, 'const filterKeys = ["academic_year_id",', 'const filterKeys = [...(kind === "averageMarks" ? ["attestation_periods"] : []), ...(kind === "groupMetadata" ? ["school_id", "with_periods_schedule_id"] : []), "academic_year_id",');
   code = once(code, 'if (window.__meshHelperMarksHookInstalled) return;', "if (window.__meshHelperMarksHookInstalled) { window.postMessage({ source: 'mesh-research-conflict' }, location.origin); return; }");
   code = once(code, 'runId: data.runId, operationId: data.operationId, groupId: data.groupId,',
     'runId: data.runId, operationId: data.operationId, groupId: data.groupId, baselinePassthrough: data.researchMode === "A",');
@@ -84,11 +86,23 @@ export function hookAdapter(code) {
       else if (status >= 400 && status <= 599) window.postMessage({ source: 'mesh-research-http-status', status }, location.origin);
     } catch {}
   }
+  function researchGap(url, method) {
+    try {
+      const target = new URL(url, location.origin);
+      if (target.origin !== location.origin || !target.pathname.startsWith('/api/ej/')) return;
+      const known = /\\/(marks|student_profiles|attendances|schedule_items|emias_medical_recommendations|homeworks|homework_absences|lesson_comments|average_marks_overall|physical_medical_groups)$/.test(target.pathname) ||
+        /\\/(groups|periods_schedules|attestation_periods_schedules)(\\/\\d+)?$/.test(target.pathname);
+      const reason = !virtualContext ? 'BEFORE_CONTEXT' : method !== 'GET' ? 'NON_GET' : !known ? 'UNCLASSIFIED_ROUTE' : 'INVALID_SCOPE';
+      window.postMessage({ source:'mesh-research-capture-gap',reason,phase:virtualContext?'active':'before-context' }, location.origin);
+    } catch {}
+  }
   function researchWatch(url) {
     try { const target = new URL(url, location.origin); return target.origin === location.origin && target.pathname.startsWith('/api/ej/'); } catch { return false; }
   }
   function normalizeUrl(input) {`);
   code = once(code, 'if (!legacy && !request) return originalFetch.apply(this, arguments);', 'if (!legacy && !request && !researchWatch(url)) return originalFetch.apply(this, arguments);');
+  code = once(code, 'const request = virtualRequest(url, method);', 'const request = virtualRequest(url, method);\n      if (!request) researchGap(url, method);');
+  code = once(code, 'const request = virtualRequest(this.__meshHelperUrl, this.__meshHelperMethod || "GET");', 'const request = virtualRequest(this.__meshHelperUrl, this.__meshHelperMethod || "GET");\n      if (!request) researchGap(this.__meshHelperUrl, this.__meshHelperMethod || "GET");');
   code = once(code, 'return originalFetch.apply(this, arguments).then(response => {', 'return originalFetch.apply(this, arguments).then(response => {\n        researchAccess(url, response.status);');
   code = once(code, 'if (!isTargetUrl(this.__meshHelperUrl) && !request) return originalSend.apply(this, arguments);', 'if (!isTargetUrl(this.__meshHelperUrl) && !request && !researchWatch(this.__meshHelperUrl)) return originalSend.apply(this, arguments);');
   code = once(code, '        let pagination = null;', '        researchAccess(url, this.status);\n        if (!isTargetUrl(url) && !request) return;\n        let pagination = null;');
@@ -102,8 +116,29 @@ export function switcherAdapter(code) {
   const keyOf = element => element?.getAttribute('data-test-id') || element?.getAttribute('data-test-component') || '';
   const selector = value => \`:is([data-test-id="\${value}"],[data-test-component="\${value}"])\`;
   const routeId = () => location.pathname.match(/\\/journal\\/grade\\/(\\d+)\\/?$/)?.[1] || null;
-${code.slice(start, end)}
-  globalThis.__MESH_RESEARCH_SWITCHER__ = JournalSwitcher;
+${code.slice(start, end)
+  .replace('      let timer;', '      let timer, poll;')
+  .replace('        clearTimeout(timer);', '        clearTimeout(timer); clearInterval(poll);')
+  .replace('        catch { finish(model.codeError("VJE_SWITCH_DOM_ERROR")); }', '        catch (error) { finish(error?.code ? error : model.codeError("VJE_SWITCH_DOM_ERROR")); }')
+  .replace('      check();\n    });', '      poll = setInterval(check, 100); check();\n    });')
+  .replaceAll('if (error.code === "VJE_STOPPED") throw error;', 'if (error.code !== "VJE_SWITCH_UNAVAILABLE") throw error;')}
+  class ResearchSwitcher extends JournalSwitcher {
+    constructor() { super(); this.trace = {}; }
+    async select(groupId, first, signal, label) {
+      const initialRoute=routeId();
+      this.trace = {phase:'initial',routeMatched:false,routeChanged:false,clicked:false,targetFound:false,documentUnchanged:performance.timeOrigin===this.origin};
+      try {
+        if (!this.trace.documentUnchanged) throw model.codeError('VJE_DOCUMENT_RELOADED');
+        if (!first) { this.trace.phase='find'; const node=await this.find(groupId,label,signal);
+          this.trace.targetFound=true; this.trace.phase='click'; node.click(); this.trace.clicked=true; }
+        this.trace.phase='route'; await waitDOM(()=>routeId()===groupId,signal);
+        this.trace.documentUnchanged=performance.timeOrigin===this.origin;
+        if (!this.trace.documentUnchanged) throw model.codeError('VJE_DOCUMENT_RELOADED');
+        this.trace.routeMatched=true; this.trace.routeChanged=routeId()!==initialRoute; return routeId();
+      } catch(error) { this.trace.code=error?.code || 'VJE_SWITCH_DOM_ERROR'; this.trace.routeMatched=routeId()===groupId; this.trace.routeChanged=routeId()!==initialRoute; this.trace.documentUnchanged=performance.timeOrigin===this.origin; throw error; }
+    }
+  }
+  globalThis.__MESH_RESEARCH_SWITCHER__ = ResearchSwitcher;
 })();`;
 }
 export function domAdapter(code) {

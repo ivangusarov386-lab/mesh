@@ -28,8 +28,8 @@
     "src/panel.css": "d4f34c6ff304d8fc937f1023201c41c716a38a590efdd409aec95b36ab3bb624",
     "src/collector-performance.js": "8849fa8523b10d8bd10e59726323810a66d22a8a79ad5d69aaebd415c97ecd80",
     "src/virtual-journal-engine.js": "13438bdbe8eaf753da19aa895d5c7fd0e52e0e44ad61ad57568504cd17a938c0",
-    "src/virtual-journal-model.js": "585ed86bc9bef73340fb044ca1c8f62e9bbe2b3f09054836b27da04b400269df"
+    "src/virtual-journal-model.js": "fc75aa6817180df442249d8758217e777c8455a5762354212f31e4fad8160364"
   },
   "baseCommit": "b2912c5d549c82a7048b77b8c89a7b5444f3a50a",
-  "updateReason": "Experimental legacy attendance guard: capture the exact complete route-scoped page set and recheck after comments, preventing stale or accumulated arrays from entering a guarded result. No formulas, workbook, manifest or authorization changes."
+  "updateReason": "Authorized complex A/B repair after b2912c5: legacy attendance guards retained; explicit total proof independent of missing redundant headers; schedule minimal ID/date validation; opt-in research ownership checks and dependency replay separate from roster completeness. Only the experimental model changes in this step. Default strict roster completeness, formulas, authorization, workbook, manifest and permissions preserved."
 }

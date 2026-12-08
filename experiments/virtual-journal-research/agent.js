@@ -8,7 +8,7 @@
       if (chrome.runtime.lastError || !value) reject(Error('RESEARCH_WORKER_UNAVAILABLE')); else resolve(value);
     });
   });
-  let accessStatus = null, pendingStatuses = [], hookConflict = false, pendingGaps = 0;
+  let accessStatus = null, pendingStatuses = [], hookConflict = false, pendingGaps = new Map();
   let boot, ledger, startedAt, snapshotSent = false, runningB = false, denied = false, stopped = false;
   let coreStarted = false, activated = false, controller = new AbortController();
   // Research-only bridge gate. A is original passthrough; B rejects untagged/old packets.
@@ -19,7 +19,10 @@
   window.addEventListener('message', event => {
     if (event.source !== window || event.origin !== location.origin) return;
     if (event.data?.source === 'mesh-research-capture-gap') {
-      if (boot) rpc('capture-gap', { runId: boot.runId }).catch(() => {}); else pendingGaps++;
+      const reason=['BEFORE_CONTEXT','NON_GET','UNCLASSIFIED_ROUTE','INVALID_SCOPE'].includes(event.data.reason)?event.data.reason:'UNCLASSIFIED';
+      const phase=event.data.phase==='active'?'active':'before-context';
+      if (boot) rpc('capture-gap', { runId:boot.runId, reason, phase }).catch(() => {});
+      else { const key=reason+'/'+phase; pendingGaps.set(key,(pendingGaps.get(key)||0)+1); }
       return;
     }
     if (event.data?.source === 'mesh-research-conflict') { hookConflict = true; fail('RESEARCH_HOOK_CONFLICT'); return; }
@@ -37,6 +40,7 @@
     try {
       if (JSON.stringify(packet).length > 8000000) { fail('RESEARCH_PACKET_LIMIT'); return; }
       if (packet.type === 'request-start') ledger.start(packet); else ledger.accept(packet);
+      if (model.commentApplicability(boot.item, ledger.metadata).status==='applicable') { ledger.context.required=[...vje.requiredKinds,'lessonComments']; ledger.checkReady(); }
     } catch (error) { if (error?.code === 'RESEARCH_ACCESS_DENIED') fail(error.code); else ledger.events?.add('RESEARCH_PACKET_REJECTED'); }
   });
   async function activate() {
@@ -68,9 +72,10 @@
   }
   const commentRecords = snapshot => snapshot?.status === 'partial' ? Object.entries(snapshot.byStudent)
     .flatMap(([id, groups]) => groups.map(group => ({ id, text: group.text, count: group.count }))) : undefined;
-  function assemble(result, extra, observed, issues) {
+  function assemble(result, extra, observed, issues, switchOutcome = null) {
     const raw = observed.pool;
-    let dom = window.__MESH_RESEARCH_DOM__?.() || [];
+    let dom = switchOutcome?.apiOnly ? [] : window.__MESH_RESEARCH_DOM__?.() || [];
+    if (switchOutcome?.apiOnly) issues.push('RESEARCH_DOM_ROUTE_UNCONFIRMED');
     if (!dom.length) issues.push('RESEARCH_DOM_UNAVAILABLE');
     const knownStudents = new Set((extra.profiles || []).map(row => String(row.id ?? row.student_profile_id ?? row.studentProfileId)));
     if (dom.some(row => !knownStudents.has(row.id))) { dom = []; issues.push('RESEARCH_DOM_ROSTER_UNCONFIRMED'); }
@@ -78,9 +83,15 @@
     const candidate = boot.phase === 'B';
     const available = kind => !candidate || Object.hasOwn(raw, kind);
     if (result.lessonComments?.status === 'unavailable') issues.push('RESEARCH_COMMENTS_UNAVAILABLE');
+    if (model.commentApplicability(boot.item, observed.metadata).status==='applicable' && !result.lessonComments) issues.push('RESEARCH_COMMENT_APPLICABILITY_MISMATCH');
     return {
       firstReadyMs: observed.readyAt == null ? null : Math.max(0, observed.readyAt - startedAt), readyLost: observed.readyLost,
-      status: 'research-candidate', commentsApplicable: window.__MESH_HELPER_LESSON_COMMENTS__?.isPhysicalEducation(boot.item.text) === true, durationMs: now() - startedAt, hidden: document.hidden,
+      status: switchOutcome?.apiOnly ? 'research-api-only' : 'research-candidate', commentsApplicability: model.commentApplicability(boot.item, observed.metadata), switchOutcome,
+      roster:observed.roster, homeworkRelations:observed.homeworkRelations, variants:observed.variants, commentRelations:observed.commentRelations,
+      commentCapture:{status:result.lessonComments?.status || 'not-captured',reason:result.lessonComments?.reason},
+      lastRequiredResponseMs:observed.lastRequiredResponseAt==null?null:Math.max(0,observed.lastRequiredResponseAt-startedAt),
+      lastObservedRequiredResponseMs:observed.lastObservedRequiredResponseAt==null?null:Math.max(0,observed.lastObservedRequiredResponseAt-startedAt),
+      requiredResponsesObserved:observed.lastRequiredResponseAt!=null, durationMs: now() - startedAt, hidden: document.hidden,
       data: { students: available('studentProfiles') ? result.students : undefined,
         marks: available('marks') ? result.marks : undefined, attendances: available('attendances') ? result.attendances : undefined,
         schedule: available('schedule') ? extra.schedule : undefined, studentProfiles: available('studentProfiles') ? extra.profiles : undefined,
@@ -101,12 +112,16 @@
   async function saveA(batch) {
     if (!boot || boot.phase !== 'A' || snapshotSent || stopped) return;
     const result = batch?.results?.[boot.item.id];
-    if (!result || batch.researchRunId !== boot.runId) return;
+    if ((!result && batch?.status!=='error') || batch.researchRunId !== boot.runId) return;
     snapshotSent = true;
     try {
       const extra = window.__MESH_RESEARCH_CORE__.extra();
       const observed = ledger.snapshot();
-      const snapshot = assemble(result, extra, observed, []);
+      const snapshot = result ? assemble(result, extra, observed, []) : {
+        status:'unavailable', baselineCaptureFailed:true, period:period(), data:{}, details:observed.details, observations:observed.observations,
+        roster:observed.roster, filters:observed.filters, commentsApplicability:model.commentApplicability(boot.item,observed.metadata),
+        issues:[...observed.issues,'RESEARCH_BASELINE_CAPTURE_INCOMPLETE'], durationMs:now()-startedAt,
+      };
       await rpc('snapshot', { runId: boot.runId, phase: 'A', index: boot.index, groupId: boot.item.id, snapshot });
     } catch { fail('RESEARCH_CAPTURE_UNAVAILABLE'); }
   }
@@ -124,41 +139,50 @@
     let first = true;
     try {
       while (!stopped) {
-        let route;
-        try { route = await switcher.select(boot.item.id, first, controller.signal, boot.item.classLabel); }
-        catch (error) {
+        let route, switchOutcome, issues=[];
+        try {
+          route = await switcher.select(boot.item.id, first, controller.signal, boot.item.classLabel);
+          switchOutcome={...switcher.trace,phase:'confirm'};
+          ledger.store.confirm(ledger.context, route);
+        } catch(error) {
           if (stopped) break;
-          if (error?.code === 'VJE_DOCUMENT_RELOADED') { fail('RESEARCH_DOCUMENT_RELOADED'); break; }
-          const observed = ledger.snapshot();
-          const response = await rpc('snapshot', { runId: boot.runId, phase: 'B', index: boot.index, groupId: boot.item.id,
-            snapshot: { status: 'unavailable', durationMs: now() - startedAt, hidden: document.hidden, period: {}, data: {},
-              details: observed.details, observations: observed.observations, issues: ['RESEARCH_SWITCH_UNAVAILABLE'], lateResponses: observed.lateResponses } });
-          if (!response.ok || !response.next) break;
-          boot.index = response.next.index; boot.item = response.next.item;
-          ledger.begin(boot.item.id); ledger.trackReady(); startedAt = now(); activated = false; await activate(); first = false; continue;
+          if (error?.code==='VJE_DOCUMENT_RELOADED') { fail('RESEARCH_DOCUMENT_RELOADED'); break; }
+          const code = typeof error?.code==='string' && /^VJE_[A-Z_]{1,90}$/.test(error.code)?error.code:'VJE_SWITCH_DOM_ERROR';
+          switchOutcome={...(switchOutcome||switcher.trace),code,apiOnly:true}; issues.push('RESEARCH_SWITCH_UNAVAILABLE',code);
         }
-        ledger.store.confirm(ledger.context, route);
         await observeWindow(boot.observationMs);
         if (stopped) break;
-        const observed = ledger.snapshot();
-        // Only packets accepted by existing ownership/schema checks enter this candidate.
-        const sources = Object.fromEntries(model.kinds.map(kind => [kind, { data: observed.pool[kind] || [], status: 'research-only' }]));
-        const comments = await window.__MESH_HELPER_LESSON_COMMENTS__?.capture(boot.item.text);
-        // Private read-only facade for the existing DOM counter. No production export/UI is loaded.
-        window.__MESH_HELPER_VIRTUAL_VIEW__?.reset(ledger.context.operationId + '-research-snapshot');
-        window.__MESH_HELPER_API__ = Object.fromEntries(model.kinds.map(kind => [kind, observed.pool[kind] || []]));
-        window.__MESH_HELPER_MARKS__ = { marks: observed.pool.marks || [] };
-        delete window.__MESH_HELPER_MARKS_DEBUG__;
-        const result = window.__MESH_RESEARCH_CORE__.buildResult(boot.item, sources, comments);
-        const snapshot = assemble(result, { profiles: observed.pool.studentProfiles || [], schedule: observed.pool.schedule || [] }, observed, []);
-        ledger.context.status = 'sealed'; ledger.context.sealedAt = now();
-        const response = await rpc('snapshot', { runId: boot.runId, phase: 'B', index: boot.index, groupId: boot.item.id, snapshot });
+        const observed=ledger.snapshot(); switchOutcome.apiGroupMatched=observed.details.marks?.mappingStatus==='matched'&&observed.details.studentProfiles?.mappingStatus==='matched';
+        switchOutcome.metadataGroupMatched=!!observed.metadata; let snapshot;
+        if (switchOutcome.apiOnly && !Object.keys(observed.pool).length) {
+          snapshot={status:'unavailable',durationMs:now()-startedAt,period:period(),data:{},details:observed.details,observations:observed.observations,
+            filters:observed.filters,roster:observed.roster,commentsApplicability:model.commentApplicability(boot.item,observed.metadata),
+            switchOutcome,issues:[...observed.issues,...issues],lateResponses:observed.lateResponses};
+        } else {
+          try {
+            switchOutcome.phase=switchOutcome.apiOnly?switchOutcome.phase:'prepare';
+            const sources=Object.fromEntries(model.kinds.map(kind=>[kind,{data:observed.pool[kind]||[],status:'research-only'}]));
+            const applicable=model.commentApplicability(boot.item,observed.metadata).status==='applicable';
+            const comments=!switchOutcome.apiOnly&&applicable?await window.__MESH_HELPER_LESSON_COMMENTS__?.capture('Физическая культура'):null;
+            window.__MESH_HELPER_VIRTUAL_VIEW__?.reset(ledger.context.operationId+'-research-snapshot');
+            window.__MESH_HELPER_API__=Object.fromEntries(model.kinds.map(kind=>[kind,observed.pool[kind]||[]]));
+            window.__MESH_HELPER_MARKS__={marks:observed.pool.marks||[]}; delete window.__MESH_HELPER_MARKS_DEBUG__;
+            const result=window.__MESH_RESEARCH_CORE__.buildResult(boot.item,sources,comments);
+            snapshot=assemble(result,{profiles:observed.pool.studentProfiles||[],schedule:observed.pool.schedule||[]},observed,issues,switchOutcome);
+          } catch {
+            snapshot={status:'unavailable',durationMs:now()-startedAt,period:period(),data:{},details:observed.details,observations:observed.observations,
+              filters:observed.filters,roster:observed.roster,commentsApplicability:model.commentApplicability(boot.item,observed.metadata),
+              switchOutcome:{...switchOutcome,phase:'prepare'},issues:[...observed.issues,...issues,'RESEARCH_PREPARE_UNAVAILABLE']};
+          }
+        }
+        ledger.context.status='sealed'; ledger.context.sealedAt=now();
+        const response=await rpc('snapshot',{runId:boot.runId,phase:'B',index:boot.index,groupId:boot.item.id,snapshot});
         if (!response.ok || !response.next) break;
-        boot.index = response.next.index; boot.item = response.next.item;
-        ledger.begin(boot.item.id); if (window.__MESH_HELPER_LESSON_COMMENTS__?.isPhysicalEducation(boot.item.text)) ledger.context.required = [...vje.requiredKinds, 'lessonComments'];
-        ledger.trackReady(); startedAt = now(); activated = false; await activate(); first = false;
+        boot.index=response.next.index; boot.item=response.next.item;
+        ledger.begin(boot.item.id); if (model.commentApplicability(boot.item,ledger.metadata).status==='applicable') ledger.context.required=[...vje.requiredKinds,'lessonComments'];
+        ledger.trackReady(); startedAt=now(); activated=false; await activate(); first=false;
       }
-    } catch { if (!stopped) fail('RESEARCH_SWITCH_UNAVAILABLE'); }
+    } catch { if (!stopped) fail('RESEARCH_CAPTURE_UNAVAILABLE'); }
   }
   async function ready() {
     if (!boot || !activated || stopped || !window.__MESH_RESEARCH_CORE__) return;
@@ -192,8 +216,9 @@
     boot = attached; startedAt = now();
     ledger = new model.Ledger(vje, boot.runId + '-' + boot.phase + (boot.phase === 'A' ? '-' + boot.index : ''));
     ledger.begin(boot.item.id);
+    if (boot.phase==='A') ledger.store.confirm(ledger.context,boot.item.id);
     for (const status of pendingStatuses) await rpc('network-status', { runId: boot.runId, status }); pendingStatuses = [];
-    if (pendingGaps) await rpc('capture-gap', { runId: boot.runId, count: Math.min(1000, pendingGaps) }); pendingGaps = 0;
+    for (const [key,count] of pendingGaps) { const [reason,phase]=key.split('/'); await rpc('capture-gap',{runId:boot.runId,reason,phase,count:Math.min(1000,count)}); } pendingGaps.clear();
     if (denied) { fail('RESEARCH_ACCESS_DENIED'); return; }
     if (hookConflict) { fail('RESEARCH_HOOK_CONFLICT'); return; }
     await activate(); await ready();
