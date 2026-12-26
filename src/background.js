@@ -46,7 +46,8 @@ async function startBackgroundBatch(journals, exportKind, storageKey) {
   if (key === DEFAULT_STORAGE_KEY && kind !== "admin" &&
       (await chrome.storage.local.get("meshHelperVirtualJournalEnabled")).meshHelperVirtualJournalEnabled === true) {
     const report = globalThis.__MESH_VIRTUAL_JOURNAL_MODEL__.newRun(journals.length);
-    batch.virtualRun = { runId: report.runId, startedAt: report.startedAt };
+    batch.virtualRun = { runId: report.runId, startedAt: report.startedAt, retainPeriodCache:
+      (await chrome.storage.local.get("meshHelperVirtualJournalReusePeriodCache")).meshHelperVirtualJournalReusePeriodCache === true };
     await chrome.storage.local.set({ meshHelperVirtualJournalDiagnostic: report,
       meshHelperVirtualJournalResults: { runId: report.runId, operations: [] } });
   }
@@ -107,7 +108,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "virtual-complete") {
     getBatch(DEFAULT_STORAGE_KEY).then(batch => {
       if (batch?.virtualRun?.runId === message.runId && batch.status === "done" && batch.tabId === sender.tab?.id) {
-        chrome.tabs.remove(sender.tab.id).catch(() => {});
+        if (!batch.virtualRun.retainPeriodCache) chrome.tabs.remove(sender.tab.id).catch(() => {});
       }
       sendResponse({ ok: true });
     });

@@ -329,7 +329,8 @@
           this.mapping(context, source, "error", "PERIOD_CHANGED");
           source.status = "error"; source.error = context.fatal = "VJE_PERIOD_CHANGED"; this.changed(); return "error";
         }
-        context.period = nextPeriod;
+        context.fetchRange = nextPeriod;
+        context.period = nextPeriod; // Legacy mapping alias, never a UI selection.
       }
       if (packet.kind === "marks" && packet.scope.subjectId != null) {
         const subjectId = id(packet.scope.subjectId);
@@ -372,6 +373,7 @@
       }
       if (meta.error) return this.paginationFailure(source, meta.error);
       source.filters = filters;
+      source.fetchRange = { from: packet.scope.dateFrom || null, to: packet.scope.dateTo || null };
       const page = meta.page;
       const perPage = meta.size;
       if (source.requestedPageSize !== undefined && source.requestedPageSize !== meta.requestedSize) {
@@ -477,6 +479,7 @@
         const students = new Set(context.sources.studentProfiles.data.map(profile => id(profile.id ?? profile.student_profile_id ?? profile.studentProfileId)));
         for (const kind of ["marks", "attendances", "medicalRecommendations", ...(context.required.includes("lessonComments") ? ["lessonComments"] : [])]) {
           if (context.sources[kind].data.some(record => {
+            if (this.membershipRelevant?.(context, kind, record) === false) return false;
             const student = kind === "lessonComments" ? record.student_id :
               record.student_profile_id ?? record.studentProfileId ?? record.student_profile?.id ?? record.student?.id;
             return !students.has(id(student));

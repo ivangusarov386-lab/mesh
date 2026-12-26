@@ -60,12 +60,23 @@ Chrome MV3 расширение для `school.mos.ru` (Московская э�
   посмотреть реальный ответ, прислать скриншот/JSON) и подождать, прежде
   чем писать логику.
 
-Пример: `/final_marks` и `/attestation_periods_schedules` перехватываются
-(см. `EXTRA_PARTS`) и складываются в `window.__MESH_HELPER_API__.finalMarks`
-/`.periods`, но их JSON-форма ни разу не проверялась вживую — поэтому
-«Проверка итогов» вместо них читает итоговые/периодные оценки **из
-отрисованной DOM-таблицы** через уже доказанно-рабочий паттерн
-`data-test-component`-атрибутов (см. ниже), а не гадает JSON.
+Подтверждено исследованием от 24.12.2026 и уточнением пользователя.
+Ответ `attestation_periods_schedules/{id}` содержит `id`, `name`, `periods`.
+Вложенный период содержит `id`, `name`, `begin_date`, `end_date` (ДД.ММ.ГГГГ).
+В `student_profiles[].final_marks` подтверждены `attestation_period_id`,
+`student_profile_id`, `subject_id`, `value`, `attested`, `no_mark`,
+`is_year_mark`, `period_id` (может быть null). Текущие оценки связываются
+с датой урока, итоговые — с `attestation_period_id`.
+Отдельный endpoint `final_marks` этим наблюдением не подтверждён.
+
+Запросы `average_marks_overall?attestation_periods=...` и
+`average_marks_rounded?attestation_period=...` наблюдались для выбранного
+периода. Их нельзя использовать как единственное доказательство выбора.
+DOM-селектор выбора пока не подтверждён. Экспериментальный VJE принимает
+явный выбор через `meshHelperVirtualJournalPeriodSelection` в local storage.
+Без него сбор завершается с `VJE_PERIOD_UNKNOWN`. Годовой диапазон marks
+не определяет выбранный период. Полный контракт — в
+`docs/development/PERIOD_ENGINE_STAGE1.md`.
 
 ## «Проверка итогов через DOM» — проверенный паттерн атрибутов
 

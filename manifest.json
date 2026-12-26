@@ -33,6 +33,7 @@
       ],
       "js": [
         "src/collector-performance.js",
+        "src/period-engine.js",
         "src/virtual-journal-model.js",
         "src/virtual-journal-engine.js",
         "src/marks-api-bridge.js"

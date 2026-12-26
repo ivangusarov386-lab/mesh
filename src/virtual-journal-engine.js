@@ -15,6 +15,34 @@
   let controller = null;
   let running = null;
   let modeActive = false;
+  let replay = null;
+  let replayFresh = false;
+  let replayRunning = false;
+  window.addEventListener("message", event => {
+    if (event.source === window && event.origin === location.origin &&
+        event.data?.source === "mesh-helper-marks-hook" && !controller &&
+        ["marks-response", "api-response"].includes(event.data.type)) replayFresh = false;
+  });
+  async function replayPeriods() {
+    if (!replay || !replayFresh) return {ok:false,code:"VJE_CACHE_STALE"};
+    if (controller || replayRunning) return {ok:false,code:"VJE_ALREADY_RUNNING"};
+    replayRunning = true;
+    try { return await replay(); }
+    catch (error) {
+      const code = error.code || "VJE_PERIOD_REPLAY_FAILED";
+      const stored = await chrome.storage.local.get([BATCH,REPORT]);
+      if (stored[BATCH]?.virtualRun?.runId === activeStore?.runId) {
+        stored[BATCH].status = "error";
+        stored[BATCH].errorMessage = "Virtual Journal Engine: " + code;
+        if (stored[REPORT]?.runId === activeStore.runId) {
+          stored[REPORT].status = "error"; stored[REPORT].primaryError = code;
+        }
+        await chrome.storage.local.set({[BATCH]:stored[BATCH],...(stored[REPORT] ? {[REPORT]:stored[REPORT]} : {})});
+      }
+      return {ok:false,code};
+    }
+    finally { replayRunning = false; }
+  }
 
   function waitDOM(read, signal, timeoutMs = 10000) {
     return new Promise((resolve, reject) => {
@@ -192,7 +220,8 @@
     if (!Number.isInteger(owner.tabId)) throw model.codeError("VJE_ATTACH_UNAVAILABLE");
     const report = model.newRun(batch.queue.length);
     batch.virtualOwnerTabId = owner.tabId;
-    batch.virtualRun = { runId: report.runId, startedAt: report.startedAt };
+    batch.virtualRun = { runId: report.runId, startedAt: report.startedAt, retainPeriodCache:
+      (await chrome.storage.local.get("meshHelperVirtualJournalReusePeriodCache")).meshHelperVirtualJournalReusePeriodCache === true };
     await chrome.storage.local.set({
       [REPORT]: report, [RESULTS]: { runId: report.runId, operations: [] },
     });
@@ -260,6 +289,26 @@
       batch.virtualDocumentOrigin = performance.timeOrigin;
       await persist({ [BATCH]: batch, [REPORT]: report });
       const switcher = new JournalSwitcher();
+      const periodCaptures = new Map();
+      const initialSelections = JSON.stringify((await chrome.storage.local.get("meshHelperVirtualJournalPeriodSelection")).meshHelperVirtualJournalPeriodSelection);
+      const checkSelection = async () => {
+        if (JSON.stringify((await chrome.storage.local.get("meshHelperVirtualJournalPeriodSelection")).meshHelperVirtualJournalPeriodSelection) !== initialSelections) throw model.codeError("VJE_PERIOD_CHANGED");
+      };
+      activeStore.membershipRelevant = (context, kind, record) => {
+        const selection = initialSelections && JSON.parse(initialSelections)?.[context.groupId];
+        const dictionary = activeStore.shared.get("attestationPeriods:" + selection?.dictionaryId);
+        const period = dictionary?.periods?.find(row => String(row.id) === String(selection?.periodId));
+        const dateOf = globalThis.__MESH_PERIOD_ENGINE__.calendarDate;
+        const from = dateOf(period?.begin_date), to = dateOf(period?.end_date);
+        if (!from || !to || from > to) return true;
+        let date;
+        if (["marks","lessonComments"].includes(kind)) {
+          const lessons = context.sources.schedule.data.filter(row => String(row.id) === String(record.schedule_lesson_id));
+          if (lessons.length !== 1) return true;
+          date = dateOf(lessons[0].date);
+        } else date = dateOf(record.date);
+        return !date || date >= from && date <= to;
+      };
       const collector = new model.VirtualCollector({
         store: activeStore, activate,
         switcher: { select: (groupId, first, signal) => switcher.select(groupId, first, signal,
@@ -267,13 +316,48 @@
         readiness: new model.DataReadinessController(activeStore),
         requiredFor: item => window.__MESH_HELPER_LESSON_COMMENTS__?.isPhysicalEducation(item.text) ? ["lessonComments"] : [],
         capture: async (item, sources, signal) => {
-          window.__MESH_HELPER_VIRTUAL_VIEW__?.publish(activeStore.current, sources);
-          const comments = await window.__MESH_HELPER_LESSON_COMMENTS__?.capture(item.text);
+          await checkSelection();
+          const context = activeStore.current;
+          const key = "meshHelperVirtualJournalPeriodSelection";
+          const selections = (await chrome.storage.local.get(key))[key];
+          const selection = selections?.[context.groupId];
+          await checkSelection();
+          if (!selection?.dictionaryId || !selection?.periodId) throw model.codeError("VJE_PERIOD_UNKNOWN");
+          const locked = JSON.stringify(selection);
+          const dictionary = activeStore.shared.get("attestationPeriods:" + selection.dictionaryId);
+          if (!dictionary) throw model.codeError("VJE_PERIOD_DICTIONARY_UNAVAILABLE");
+          let projected;
+          try {
+            projected = globalThis.__MESH_PERIOD_ENGINE__.projectVirtual({ selection, dictionary, sources, context,
+              scope: { groupId:context.groupId, academicYearId:String(selection.academicYearId || ""),
+                session:context.runId, revision:context.operationId } });
+          } catch (error) { throw model.codeError(error.code?.startsWith("VJE_") ? error.code : "VJE_" + (error.code || "PERIOD_INVALID")); }
+          sources = projected.sources;
+          window.__MESH_HELPER_VIRTUAL_VIEW__?.publish(context, sources);
+          let comments;
+          if (context.required.includes("lessonComments")) {
+            const byStudent = {};
+            for (const record of sources.lessonComments.data) {
+              if (typeof record.comment !== "string") throw model.codeError("VJE_COMMENTS_UNAVAILABLE");
+              if (!record.comment.trim()) continue;
+              const groups = byStudent[String(record.student_id)] ||= [];
+              const existing = groups.find(group => group.text === record.comment);
+              if (existing) existing.count++; else groups.push({text:record.comment,count:1});
+            }
+            comments = {status:"partial",byStudent};
+          }
+          const fresh = (await chrome.storage.local.get(key))[key]?.[context.groupId];
+          if (JSON.stringify(fresh) !== locked) throw model.codeError("VJE_PERIOD_CHANGED");
           if (comments && comments.status !== "partial") throw model.codeError("VJE_COMMENTS_UNAVAILABLE");
           if (signal.aborted) throw model.codeError("VJE_STOPPED");
+          periodCaptures.set(context.operationId, {sources,period:projected.period});
           return adapters.buildResult(item, sources, comments);
         },
         save: async (item, context, sources, result, index, signal) => {
+          await checkSelection();
+          const projection = periodCaptures.get(context.operationId);
+          if (!projection) throw model.codeError("VJE_PERIOD_UNKNOWN");
+          sources = projection.sources;
           const fresh = (await chrome.storage.local.get(BATCH))[BATCH];
           if (signal.aborted || fresh?.status !== "running" || fresh.virtualRun?.runId !== archive.runId) {
             throw model.codeError("VJE_STOPPED");
@@ -284,7 +368,7 @@
           batch.currentIndex = index + 1;
           archive.operations.push({
             operationId: context.operationId, groupId: context.groupId, journalId: context.journalId,
-            subjectId: context.subjectId, sources, result,
+            subjectId: context.subjectId, selectedPeriod: projection.period, sources, result,
           });
           archive.shared = Object.fromEntries(activeStore.shared);
           report.lateResponses = activeStore.lateResponses;
@@ -294,6 +378,7 @@
           await persist({ [BATCH]: batch, [RESULTS]: archive, [REPORT]: report });
         },
         exportFile: async () => {
+          await checkSelection();
           batch.status = "done";
           await persist({ [BATCH]: batch });
           const exported = await adapters.exportFile(batch.exportKind);
@@ -301,6 +386,60 @@
         },
       });
       await collector.run(batch.queue, { initial, signal: controller.signal, report });
+      if (batch.virtualRun.retainPeriodCache) {
+        const documentOrigin = performance.timeOrigin;
+        const lastGroup = activeStore.current.groupId;
+        replayFresh = true;
+        replay = async () => {
+          const periodKey = "meshHelperVirtualJournalPeriodSelection";
+          const fresh = (await chrome.storage.local.get([BATCH, periodKey, ENABLED]));
+          if (fresh[ENABLED] !== true || fresh[BATCH]?.virtualRun?.runId !== archive.runId || fresh[BATCH]?.status !== "done" ||
+              performance.timeOrigin !== documentOrigin || routeId() !== lastGroup || !replayFresh) throw model.codeError("VJE_CACHE_STALE");
+          const locked = JSON.stringify(fresh[periodKey]);
+          const guard = async () => {
+            if (!replayFresh || JSON.stringify((await chrome.storage.local.get(periodKey))[periodKey]) !== locked)
+              throw model.codeError("VJE_PERIOD_CHANGED");
+          };
+          const next = structuredClone(fresh[BATCH]);
+          const projectedOperations = [];
+          for (const [index,item] of next.queue.entries()) {
+            const context = [...activeStore.operations.values()].find(c => c.groupId === String(item.id));
+            if (!context || context.status !== "sealed" || [...context.inFlight.values()].some(kind=>context.required.includes(kind))) throw model.codeError("VJE_DATA_INCOMPLETE");
+            const selection = fresh[periodKey]?.[context.groupId];
+            const dictionary = activeStore.shared.get("attestationPeriods:" + selection?.dictionaryId);
+            if (!dictionary) throw model.codeError("VJE_PERIOD_DICTIONARY_UNAVAILABLE");
+            const raw = Object.fromEntries(Object.entries(context.sources).map(([kind,source])=>[kind,{
+              status:source.status,data:source.data,completenessMethod:source.completenessMethod
+            }]));
+            let projected;
+            try {
+              projected = globalThis.__MESH_PERIOD_ENGINE__.projectVirtual({selection,dictionary,sources:raw,context,
+                scope:{groupId:context.groupId,academicYearId:String(selection.academicYearId || ""),session:context.runId,revision:context.operationId}});
+            } catch (error) { throw model.codeError(error.code?.startsWith("VJE_") ? error.code : "VJE_" + (error.code || "PERIOD_INVALID")); }
+            const byStudent = {};
+            if (context.required.includes("lessonComments")) for (const record of projected.data.lessonComments) {
+              if (typeof record.comment !== "string") throw model.codeError("VJE_COMMENTS_UNAVAILABLE");
+              if (!record.comment.trim()) continue;
+              const groups = byStudent[String(record.student_id)] ||= [];
+              const entry = groups.find(group=>group.text === record.comment);
+              if (entry) entry.count++; else groups.push({text:record.comment,count:1});
+            }
+            const comments = context.required.includes("lessonComments") ? {status:"partial",byStudent} : undefined;
+            next.results[item.id] = await adapters.buildResult(item,projected.sources,comments);
+            projectedOperations.push({...archive.operations[index],sources:projected.sources,result:next.results[item.id],selectedPeriod:projected.period});
+          }
+          await guard();
+          await chrome.storage.local.set({[BATCH]:next});
+          await guard();
+          const exported = await adapters.exportFile(next.exportKind);
+          if (exported?.ok === false) throw model.codeError("VJE_EXPORT_UNAVAILABLE");
+          await guard();
+          archive.operations = projectedOperations;
+          report.periodReexports = (report.periodReexports || 0) + 1;
+          await chrome.storage.local.set({[RESULTS]:archive,[REPORT]:report});
+          return {ok:true,runId:archive.runId};
+        };
+      }
       report.totalMs = now() - batch.virtualRun.startedAt;
       report.lateResponses = activeStore.lateResponses;
       report.mappingErrors = activeStore.mappingErrors;
@@ -366,6 +505,13 @@
   }
   chrome.storage.onChanged?.addListener((changes, area) => {
     if (area !== "local") return;
+    if (changes[ENABLED]?.newValue === false) replayFresh = false;
+    if (changes.meshHelperVirtualJournalPeriodSelection && !controller && replay)
+      replayPeriods().then(result => { if (!result.ok) console.warn("Virtual Journal Engine:", result.code); });
+    if (changes.meshHelperVirtualJournalPeriodSelection && controller && activeStore) {
+      activeStore.failure = "VJE_PERIOD_CHANGED";
+      activeStore.changed();
+    }
     if (changes[ENABLED]?.newValue === false || changes[BATCH]?.newValue?.status === "stopped"
         || (changes[BATCH] && !changes[BATCH].newValue)) {
       initialError = model.codeError("VJE_STOPPED");
@@ -391,7 +537,7 @@
     } catch { console.warn("Virtual Journal Engine:", "VJE_STOP_REPORT_STORAGE_ERROR"); }
   }
   window.__MESH_HELPER_VIRTUAL_ENGINE__ = {
-    configure, run, recordStop, JournalSwitcher,
+    configure, run, recordStop, JournalSwitcher, replayPeriods,
     context: () => modeActive && activeStore?.current ? {
       runId: activeStore.current.runId, operationId: activeStore.current.operationId, groupId: activeStore.current.groupId,
     } : null,
