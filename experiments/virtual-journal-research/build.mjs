@@ -12,6 +12,19 @@ export function once(code, from, to) {
   return code.replace(from, to);
 }
 export function coreAdapter(code) {
+  // Research A is the historical full-range reference, not the production
+  // period-filtered collector. Keep that reference explicit in this separate
+  // generated build; the installed extension always uses Period Engine.
+  const projectionStart = code.indexOf('  function projectCurrentPeriod(');
+  const projectionEnd = code.indexOf('  function medicalAvailable(', projectionStart);
+  if (projectionStart < 0 || projectionEnd < projectionStart) throw Error('Research baseline projection anchor missing');
+  code = code.slice(0, projectionStart) + `  function projectCurrentPeriod(journalId) {
+    const api = window.__MESH_HELPER_API__ || {};
+    return {period:null,data:{...api,marks:captureMarksForJournal(journalId),
+      attendances:captureAttendances(),studentProfiles:captureStudentProfiles(),
+      medicalRecommendations:captureMedicalRecommendations(),schedule:api.schedule || []}};
+  }
+` + code.slice(projectionEnd);
   code = once(code, 'const STORAGE_KEY = "meshHelperClassBatch";', 'const STORAGE_KEY = "meshResearchBatch";');
   code = once(code, 'const LAST_PROBLEMS_KEY = "meshHelperLastProblems";', 'const LAST_PROBLEMS_KEY = "meshResearchPrivateProblems";');
   const start = code.indexOf('  window.__MESH_HELPER_CLASS_AUTO_LOADER__ = {');

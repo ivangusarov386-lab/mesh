@@ -353,7 +353,7 @@
       window.addEventListener("mesh-helper-api-updated", onUpdate);
       if (kind === "attendances") { window.addEventListener("mesh-helper-attendance-progress", onProgress); onProgress(); }
       const current = window.__MESH_HELPER_API__?.[kind];
-      if (Array.isArray(current) && current.length) {
+      if (Array.isArray(current) && (current.length || window.__MESH_HELPER_API__?.urls?.[kind])) {
         grace("cached");
         if (kind !== "attendances") return;
       }
@@ -365,6 +365,32 @@
     });
   }
 
+  function projectCurrentPeriod(journalId, api = window.__MESH_HELPER_API__ || {}) {
+    const core = globalThis.__MESH_PERIOD_ENGINE__;
+    if (!core) throw new Error("PERIOD_ENGINE_UNAVAILABLE");
+    const dictionaries = [...new Map(Object.values(api.raw || {}).filter(row => row?.id && Array.isArray(row.periods))
+      .map(row => [String(row.id), row])).values()];
+    if (dictionaries.length !== 1) throw new Error("PERIOD_DICTIONARY_UNAVAILABLE");
+    const dictionary = dictionaries[0];
+    const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const periodId = core.calendarPeriod(dictionary,today);
+    const engine = new core.PeriodEngine({dictionary,scope:{groupId:String(journalId),academicYearId:'observed',session:'document',revision:'legacy'}});
+    engine.select(periodId);
+    const projected = engine.projectObserved({marks:captureMarksForJournal(journalId),studentProfiles:api.studentProfiles || [],
+      schedule:api.schedule || [],attendances:captureAttendances(),medicalRecommendations:api.medicalRecommendations || []});
+    if (projected.status !== 'ready') throw new Error('PERIOD_STUDENT_MISMATCH');
+    return projected;
+  }
+  function medicalAvailable(api = window.__MESH_HELPER_API__ || {}) {
+    return !!api.urls?.medicalRecommendations;
+  }
+  function illnessForLessons(studentId, ids) {
+    const api = window.__MESH_HELPER_API__ || {};
+    if (!medicalAvailable(api)) return 'Данные недоступны';
+    const selected = (api.schedule || []).filter(row => ids.has(String(row.id)));
+    if (!selected.length) return 'Данные недоступны';
+    return illnessDatesForStudent(api.medicalRecommendations,String(studentId),captureLessonDates({schedule:selected})).size;
+  }
   function captureMarksForJournal(journalId) {
     const api = window.__MESH_HELPER_API__ || {};
     const marks = Array.isArray(api.marks) ? api.marks : [];
@@ -544,6 +570,7 @@
   function illnessDatesForStudent(medicalRecommendations, studentId, lessonDates) {
     const lessonDateSet = lessonDates instanceof Set ? lessonDates : new Set(lessonDates || []);
     const dates = new Set();
+    if (lessonDates !== undefined && !lessonDateSet.size) return dates;
     (medicalRecommendations || []).forEach((rec) => {
       if (String(rec?.student_profile_id) !== studentId) return;
       if (!isSickRecommendation(rec)) return;
@@ -560,6 +587,11 @@
     if (!m) return null;
     const [, d, mo, y] = m;
     return `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  }
+
+  function illnessValue(result, studentId) {
+    if (result?.medicalStatus === 'unavailable' || !Array.isArray(result?.medicalRecommendations) || !Array.isArray(result?.lessonDates)) return 'Данные недоступны';
+    return illnessDatesForStudent(result.medicalRecommendations,String(studentId),result.lessonDates || []).size;
   }
 
   function attendanceForStudent(attendances, studentId, heldLessons, medicalRecommendations, lessonDates) {
@@ -604,20 +636,21 @@
 
     const subjects = batch.queue.map((item) => ({ id: item.id, text: item.text }));
     const peSubjects = subjects.filter((subject) => window.__MESH_HELPER_LESSON_COMMENTS__?.isPhysicalEducation(subject.text));
-    const headers = ["ФИО", ...subjects.map((subject) => subject.text), ...peSubjects.map(() => "Комментарии")];
+    const headers = ["ФИО", ...subjects.map((subject) => subject.text), ...peSubjects.map(() => "Комментарии"), ...subjects.map(subject => `Н по болезни — ${subject.text}`)];
     const rows = students.map((student) => {
       const cells = subjects.map((subject) => {
         const marks = batch.results[subject.id]?.marks || [];
         const attendances = batch.results[subject.id]?.attendances || [];
         const heldLessons = batch.results[subject.id]?.heldLessons;
+        const result = batch.results[subject.id];
         const { count, avg } = averageForStudent(marks, student.id);
-        const { absences, percent } = attendanceForStudent(attendances, student.id, heldLessons);
+        const { absences, percent } = attendanceForStudent(attendances, student.id, heldLessons, result?.medicalRecommendations, result?.lessonDates);
         const parts = [];
         if (count) parts.push(`${avg} (${count})`);
         if (absences) parts.push(`Н ${percent}%`);
         return parts.join(" · ");
       });
-      return [student.name, ...cells, ...peSubjects.map((subject) => window.__MESH_HELPER_LESSON_COMMENTS__.format(batch.results[subject.id]?.lessonComments, student.id))];
+      return [student.name, ...cells, ...peSubjects.map((subject) => window.__MESH_HELPER_LESSON_COMMENTS__.format(batch.results[subject.id]?.lessonComments, student.id)), ...subjects.map(subject => illnessValue(batch.results[subject.id], student.id))];
     });
 
     const csv = "﻿" + [headers, ...rows].map((row) => row.map(csvValue).join(";")).join("\n");
@@ -727,7 +760,7 @@
         const absenceRisk = heldLessons > 0 && percent >= absencePercentThreshold;
         const academicRisk = avgRisk || absenceRisk ? "Да" : "Нет";
         rows.push(workbook.row(
-          withLessonComments([index + 1, student.name, gradesTextForStudent(marks, student.id), count ? avg : "", heldLessons || 0, absences, illnessAbsences, `${percent}%`, count ? possibleFinal(avg, finalGradeRanges) : "", percent, academicRisk, count], subject.text, batch.results[subject.id]?.lessonComments, student.id),
+          withLessonComments([index + 1, student.name, gradesTextForStudent(marks, student.id), count ? avg : "", heldLessons || 0, absences, illnessValue(batch.results[subject.id],student.id), `${percent}%`, count ? possibleFinal(avg, finalGradeRanges) : "", percent, academicRisk, count], subject.text, batch.results[subject.id]?.lessonComments, student.id),
           () => (academicRisk === "Да" ? "BadAbsence" : "Default")
         ));
       });
@@ -742,10 +775,11 @@
         const medicalRecommendations = batch.results[subject.id]?.medicalRecommendations || [];
         const lessonDates = batch.results[subject.id]?.lessonDates || [];
         const heldLessons = batch.results[subject.id]?.heldLessons;
+        const result = batch.results[subject.id];
         const { count, avg } = averageForStudent(marks, student.id);
         const { illnessAbsences, percent } = attendanceForStudent(attendances, student.id, heldLessons, medicalRecommendations, lessonDates);
-        if (count && avg <= problemAvgThreshold) problems.push({ student: student.name, subject: subject.text, label: "Низкий средний балл", value: avg, illnessAbsences });
-        if (heldLessons && percent >= absencePercentThreshold) problems.push({ student: student.name, subject: subject.text, label: "Много пропусков", value: `${percent}%`, illnessAbsences });
+        if (count && avg <= problemAvgThreshold) problems.push({ student: student.name, subject: subject.text, label: "Низкий средний балл", value: avg, illnessAbsences:illnessValue(result,student.id) });
+        if (heldLessons && percent >= absencePercentThreshold) problems.push({ student: student.name, subject: subject.text, label: "Много пропусков", value: `${percent}%`, illnessAbsences:illnessValue(result,student.id) });
       });
     });
 
@@ -906,7 +940,7 @@
     const finalGradeRanges = await getFinalGradeRanges();
 
     const hasPE = subjects.some((subject) => window.__MESH_HELPER_LESSON_COMMENTS__?.isPhysicalEducation(subject.text));
-    const HEADER = ["Предмет", "Оценки", "Средний балл", "Уроков проведено", "Н по факту", "Н % по факту", "Расчётный итог", "Риск академической задолженности", ...(hasPE ? ["Комментарии"] : [])];
+    const HEADER = ["Предмет", "Оценки", "Средний балл", "Уроков проведено", "Н по факту", "Н % по факту", "Расчётный итог", "Риск академической задолженности", ...(hasPE ? ["Комментарии"] : []), "Н по болезни"];
 
     const usedNames = new Set();
     const entries = [];
@@ -920,11 +954,12 @@
         const marks = batch.results[subject.id]?.marks || [];
         const attendances = batch.results[subject.id]?.attendances || [];
         const heldLessons = batch.results[subject.id]?.heldLessons;
+        const result = batch.results[subject.id];
         const { count, avg } = averageForStudent(marks, student.id);
-        const { absences, percent } = attendanceForStudent(attendances, student.id, heldLessons);
+        const { absences, illnessAbsences, percent } = attendanceForStudent(attendances, student.id, heldLessons, result?.medicalRecommendations, result?.lessonDates);
         const academicRisk = count && avg <= problemAvgThreshold ? "Да" : "Нет";
         rows.push(workbook.row(
-          [subject.text, gradesTextForStudent(marks, student.id), count ? avg : "", heldLessons || 0, absences, `${percent}%`, count ? possibleFinal(avg, finalGradeRanges) : "", academicRisk, ...(hasPE ? [window.__MESH_HELPER_LESSON_COMMENTS__?.isPhysicalEducation(subject.text) ? window.__MESH_HELPER_LESSON_COMMENTS__.format(batch.results[subject.id]?.lessonComments, student.id) : ""] : [])],
+          [subject.text, gradesTextForStudent(marks, student.id), count ? avg : "", heldLessons || 0, absences, `${percent}%`, count ? possibleFinal(avg, finalGradeRanges) : "", academicRisk, ...(hasPE ? [window.__MESH_HELPER_LESSON_COMMENTS__?.isPhysicalEducation(subject.text) ? window.__MESH_HELPER_LESSON_COMMENTS__.format(batch.results[subject.id]?.lessonComments, student.id) : ""] : []), illnessValue(result,student.id)],
           (value, colIndex) => {
             if (colIndex === 4 && percent >= absencePercentThreshold) return "BadAbsence";
             if (colIndex === 7 && academicRisk === "Да") return "BadAbsence";
@@ -984,21 +1019,23 @@
     const problems = [];
     let studentsTotal = 0;
 
-    const classSheets = classes.map((cls) => {
+    const classSheets = classes.map((cls, journalIndex) => {
+      const sheetStartedAt = perf?.now();
       const result = batch.results[cls.id];
       const marks = result?.marks || [];
       const attendances = result?.attendances || [];
       const heldLessons = result?.heldLessons;
+      const subject = result?.subject || cls.text;
       const students = (result?.students || []).slice().sort((a, b) => a.name.localeCompare(b.name, "ru"));
 
-      const rows = [workbook.row(commentHeader(CLASS_HEADER, cls.text), () => "Header")];
+      const rows = [workbook.row(commentHeader([...CLASS_HEADER, "Н по болезни"], subject), () => "Header")];
       students.forEach((student, index) => {
         studentsTotal += 1;
         const { count, avg } = averageForStudent(marks, student.id);
-        const { absences, percent } = attendanceForStudent(attendances, student.id, heldLessons);
+        const { absences, illnessAbsences, percent } = attendanceForStudent(attendances, student.id, heldLessons, result?.medicalRecommendations, result?.lessonDates);
         const academicRisk = count && avg <= problemAvgThreshold ? "Да" : "Нет";
         rows.push(workbook.row(
-          withLessonComments([index + 1, student.name, gradesTextForStudent(marks, student.id), count ? avg : "", heldLessons || 0, absences, `${percent}%`, count ? possibleFinal(avg, finalGradeRanges) : "", academicRisk], cls.text, result?.lessonComments, student.id),
+          withLessonComments([index + 1, student.name, gradesTextForStudent(marks, student.id), count ? avg : "", heldLessons || 0, absences, `${percent}%`, count ? possibleFinal(avg, finalGradeRanges) : "", academicRisk, illnessValue(result,student.id)], subject, result?.lessonComments, student.id),
           (value, colIndex) => {
             if (colIndex === 6 && percent >= absencePercentThreshold) return "BadAbsence";
             if (colIndex === 8 && academicRisk === "Да") return "BadAbsence";
@@ -1009,7 +1046,9 @@
         if (count && avg <= problemAvgThreshold) problems.push({ classLabel: cls.classLabel, student: student.name, label: "Низкий средний балл", value: avg, academicRisk: combinedAcademicRisk });
         if (heldLessons && percent >= absencePercentThreshold) problems.push({ classLabel: cls.classLabel, student: student.name, label: "Много пропусков", value: `${percent}%`, academicRisk: combinedAcademicRisk });
       });
-      return workbook.worksheet(cls.classLabel, rows);
+      const sheet = workbook.worksheet(cls.classLabel, rows);
+      perf?.span("xlsx_sheet","xlsx","completed",sheetStartedAt,{journal:journalIndex+1});
+      return sheet;
     });
 
     const problemsRows = [
@@ -1042,7 +1081,8 @@
     })).filter(student => student.id);
     return {
       text: item.text, classLabel: item.classLabel, count: api.marks.length, marks: api.marks,
-      students, attendances: api.attendances, medicalRecommendations: api.medicalRecommendations,
+      subject: window.__MESH_HELPER_JOURNAL_META__?.().subject || item.subject || item.text,
+      medicalStatus:'observed', students, attendances: api.attendances, medicalRecommendations: api.medicalRecommendations,
       lessonDates: captureLessonDates(api), heldLessons: countHeldLessons(api),
       ...(lessonComments ? { lessonComments } : {}), capturedAt: Date.now(),
     };
@@ -1107,18 +1147,26 @@
     }
 
     const prepareStartedAt = perf?.now();
-    const marks = found ? captureMarksForJournal(journalId) : [];
-    let attendances = captureAttendances();
-    const medicalRecommendations = captureMedicalRecommendations();
-    const lessonDates = captureLessonDates();
-    const heldLessons = countHeldLessons();
-    const profiles = captureStudentProfiles();
+    let projection;
+    try { projection = projectCurrentPeriod(journalId); }
+    catch (error) {
+      batch.status = "error"; batch.errorMessage = error.code || error.message;
+      await setStorage(STORAGE_KEY,batch); return;
+    }
+    const marks = projection.data.marks;
+    let attendances = projection.data.attendances;
+    const medicalRecommendations = projection.data.medicalRecommendations;
+    const medicalStatus = medicalAvailable() ? 'observed' : 'unavailable';
+    const lessonDates = captureLessonDates(projection.data);
+    const heldLessons = countHeldLessons(projection.data);
+    const profiles = projection.data.studentProfiles;
+    const subject = window.__MESH_HELPER_JOURNAL_META__?.().subject || item.subject || item.text;
     mergeStudentProfiles(batch, profiles);
     const students = profiles.map((profile) => ({ id: getProfileId(profile), name: getProfileName(profile) })).filter((student) => student.id);
 
     perf?.span("prepare_data", "batch", "completed", prepareStartedAt);
     const commentsStartedAt = perf?.now();
-    const lessonComments = await window.__MESH_HELPER_LESSON_COMMENTS__?.capture(item.text);
+    const lessonComments = await window.__MESH_HELPER_LESSON_COMMENTS__?.capture(subject, {lessonIds:projection.data.schedule.map(row=>String(row.id))});
     perf?.span("comments_capture", "comments", lessonComments?.status === "partial" ? "partial" :
       lessonComments ? "unavailable" : "skipped", commentsStartedAt);
     if (currentJournalIdFromPath() !== journalId) return;
@@ -1131,10 +1179,10 @@
       batch.status = "error"; batch.errorMessage = finalAttendance.code || "ATTENDANCE_PAGINATION_INCOMPLETE";
       await setStorage(STORAGE_KEY, batch); return;
     }
-    if (finalAttendance?.observed) attendances = captureAttendances();
+    if (finalAttendance?.observed) attendances = projectCurrentPeriod(journalId).data.attendances;
     const resultStartedAt = perf?.now();
     item.status = found ? "done" : "empty";
-    batch.results[journalId] = { text: item.text, classLabel: item.classLabel, count: marks.length, marks, attendances, medicalRecommendations, lessonDates, heldLessons, students, ...(lessonComments ? { lessonComments } : {}), capturedAt: Date.now() };
+    batch.results[journalId] = { subject, selectedPeriod:projection.period, medicalStatus, text: item.text, classLabel: item.classLabel, count: marks.length, marks, attendances, medicalRecommendations, lessonDates, heldLessons, students, ...(lessonComments ? { lessonComments } : {}), capturedAt: Date.now() };
     perf?.span("prepare_result", "batch", "completed", resultStartedAt);
     log(`${item.text}: ${found ? `поймано записей: ${marks.length}` : "таймаут, оценок не поймано"}`);
 
@@ -1182,6 +1230,7 @@
 
   window.__MESH_HELPER_CLASS_AUTO_LOADER__ = {
     startBatch,
+    illnessForLessons,
     startBatchInBackground,
     stopBatch,
     getResults,

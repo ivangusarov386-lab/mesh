@@ -61,6 +61,13 @@
         const proof = evidence?.[kind];
         if (proof?.complete !== true || !calendarDate(proof.from) || !calendarDate(proof.to) || calendarDate(proof.from) > from || calendarDate(proof.to) < to) fail('DATA_INCOMPLETE');
       }
+      return this.projectObserved(data);
+    }
+    // Projection alone is not proof of API completeness. Legacy collectors retain
+    // their own readiness/ownership guards; snapshot() remains the strict API.
+    projectObserved(data) {
+      const current = this.token();
+      const {from,to} = this.#selected;
       const inside = value => {
         const date = calendarDate(value);
         if (!date) fail('DATE_UNKNOWN');

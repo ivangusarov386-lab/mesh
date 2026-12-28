@@ -57,7 +57,8 @@ async function startBackgroundBatch(journals, exportKind, storageKey, appliedPer
     const runId = await teacherPerformance.begin(journals.length);
     if (runId) batch.performanceRunId = runId;
   }
-  await chrome.storage.local.set({ [key]: batch });
+  batch.collector = kind === "admin" ? "admin-navigation" : batch.virtualRun ? "virtual-journal" : "teacher-navigation";
+  await chrome.storage.local.set({meshHelperLastCollector:{collector:batch.collector,startedAt:batch.startedAt,total:batch.queue.length}, [key]: batch });
   await teacherPerformance.navigation(batch, 0);
   const tab = await chrome.tabs.create({ url: journalUrl(journals[0], kind), active: false });
   const fresh = await getBatch(key);

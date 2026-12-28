@@ -12,7 +12,7 @@
   const phases = new Set(["run_start", "navigate_request", "navigation", "document_start", "dom_ready", "page_load",
     "collector_init", "collector_resume", "network", "response_processed", "wait_marks", "wait_api",
     "timer_grace", "timer_timeout", "timer_navigation", "comments_capture", "comments_read", "comments_bridge",
-    "prepare_data", "prepare_result", "storage", "advance", "xlsx", "run_finish", "visibility"]);
+    "prepare_data", "prepare_result", "storage", "advance", "xlsx", "xlsx_sheet", "run_finish", "visibility"]);
   const outcomes = new Set(["started", "observed", "received", "unknown", "cached", "event", "grace", "timeout",
     "fired", "ignored", "completed", "error", "unavailable", "partial", "skipped", "stopped"]);
   const states = new Set(["not-observed", "empty", "nonempty", "unrecognized"]);
@@ -37,7 +37,7 @@
         const startedAt = now();
         const runId = startedAt.toString(36) + "-" + Math.random().toString(36).slice(2);
         await chrome.storage.local.set({ [REPORT]: {
-          version: 1, runId, startedAt, total, ownerTabId, status: "running", truncated: false, stageCoverageComplete: false, rows: [],
+          version: 1, collector:"teacher-navigation", runId, startedAt, total, ownerTabId, status: "running", truncated: false, stageCoverageComplete: false, rows: [],
         } });
         return runId;
       });
@@ -146,12 +146,30 @@
     const report = (await chrome.storage.local.get(REPORT))[REPORT];
     if (!report) return [];
     return report.rows.slice().sort((a, b) => a.startAt - b.startAt).map(({ key, startAt, endAt, ...rest }) => ({
-      ...rest,
+      ...rest, collector:report.collector || "teacher-navigation",
       startMs: Math.round(startAt - report.startedAt),
       endMs: Math.round(endAt - report.startedAt),
       durationMs: Math.round(endAt - startAt),
       timerLagMs: rest.plannedMs ? Math.max(0, Math.round(endAt - startAt - rest.plannedMs)) : 0,
     }));
+  }
+  async function summary() {
+    const rows = await table();
+    const sum = (own, phases) => {
+      const found = own.filter(row => phases.includes(row.phase));
+      return found.length ? found.reduce((n,row)=>n+row.durationMs,0) : null;
+    };
+    return [...new Set(rows.map(row=>row.journal))].sort((a,b)=>a-b).map(journal=>{
+      const own = rows.filter(row=>row.journal===journal);
+      const load = own.find(row=>row.phase==='page_load');
+      const nav = own.find(row=>row.phase==='navigation') || own.find(row=>row.phase==='document_start');
+      return {collector:own[0]?.collector,journal,
+        pageLoadMs:load && nav ? Math.max(0,load.endMs-nav.startMs) : null, marksWaitMs:sum(own,['wait_marks']),
+        apiWaitMs:Object.fromEntries([...new Set(own.filter(row=>row.phase==='wait_api').map(row=>row.kind))]
+          .map(kind=>[kind,sum(own.filter(row=>row.kind===kind),['wait_api'])])),
+        commentsMs:sum(own,['comments_capture']), processingMs:sum(own,['prepare_data','prepare_result']),
+        storageMs:sum(own,['storage']), exportPrepareMs:sum(own,['xlsx_sheet']), exportMs:sum(own,['xlsx'])};
+    });
   }
   async function navigation(batch, index) {
     if (!batch?.performanceRunId) return;
@@ -195,7 +213,7 @@
     }]);
   }
   root.__MESH_HELPER_PERFORMANCE__ = {
-    now, ready, begin, append, navigation, stop, bind, response, event, interval, span, timer, flush, table,
+    now, ready, begin, append, navigation, stop, bind, response, event, interval, span, timer, flush, table, summary,
     get active() { return !!context; },
     state: kind => responses[kind] || "not-observed",
     start: async total => {

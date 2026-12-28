@@ -55,7 +55,7 @@
   window.__MESH_HELPER_LESSON_COMMENTS__ = Object.freeze({
     isPhysicalEducation,
     format: formatLessonComments,
-    capture(subject) {
+    capture(subject, {lessonIds} = {}) {
       if (!isPhysicalEducation(subject)) return Promise.resolve(null);
       if (commentRequests.size >= 4) return Promise.resolve({ status: "unavailable", reason: "C13" });
       return new Promise((resolve) => {
@@ -67,7 +67,7 @@
           resolve({ status: "unavailable", reason: "C11" });
         }, 1500);
         commentRequests.set(requestId, { resolve, timer, context: commentPageContext(), startedAt, measure: perf?.active === true });
-        window.postMessage({ source: SOURCE, type: "lesson-comments-request", version: 1, requestId, subject: "физическая культура", ...(perf?.active ? { measure: true } : {}) }, location.origin);
+        window.postMessage({ source: SOURCE, type: "lesson-comments-request", version: 1, requestId, ...(lessonIds ? {lessonIds} : {}), subject: "физическая культура", ...(perf?.active ? { measure: true } : {}) }, location.origin);
       });
     }
   });

@@ -231,6 +231,8 @@
     };
   }
 
+  window.__MESH_HELPER_JOURNAL_META__ = journalMeta;
+
   function rowStats(row) {
     const sid = studentId(row);
     const api = marks();
@@ -314,6 +316,8 @@
       row,
       name,
       studentId: sid,
+      illnessAbsences: window.__MESH_HELPER_CLASS_AUTO_LOADER__?.illnessForLessons(sid,
+        new Set([...visiblePeriod(row, marks()).ids].map(String))) ?? "Данные недоступны",
       className: meta.className,
       subject: meta.subject,
       average,
@@ -351,6 +355,7 @@
         "Правильная оценка": x.correctFinal,
         "Уроков прошло по факту": x.lessonCount,
         "Кол-во Н": x.absenceCount,
+        "Н по болезни": x.illnessAbsences,
         "% пропуска от уроков по факту": String(x.absencePercent).replace(".", ",") + "%",
         ...(window.__MESH_HELPER_LESSON_COMMENTS__?.isPhysicalEducation(x.subject) ? { "Комментарии": window.__MESH_HELPER_LESSON_COMMENTS__.format(commentsSnapshot, x.studentId) } : {})
       }));

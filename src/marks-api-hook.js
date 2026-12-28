@@ -50,9 +50,11 @@
     return { cells, keys, token: location.pathname + location.search + "|" + [...new Set(allKeys)].sort().join("|") };
   }
 
-  function readLessonComments() {
+  function readLessonComments(lessonIds) {
     const unavailable = (reason) => ({ status: "unavailable", reason });
     try {
+      if (lessonIds !== undefined && (!Array.isArray(lessonIds) || lessonIds.length > 20000 || lessonIds.some(id => !/^[1-9]\d*$/.test(String(id))))) return unavailable("C12");
+      const allowedLessons = lessonIds === undefined ? null : new Set(lessonIds.map(String));
       const context = commentContext();
       if (!context) return unavailable("C01");
       const pairs = new Map();
@@ -90,7 +92,8 @@
       let totalText = 0;
       for (const record of slice.apiData) {
         if (!Number.isSafeInteger(record?.student_id) || !Number.isSafeInteger(record?.schedule_lesson_id) || typeof record?.comment !== "string") return unavailable("C08");
-        if (!pairs.has(`${record.student_id}_${record.schedule_lesson_id}`) || !record.comment.trim()) continue;
+        if (!pairs.has(`${record.student_id}_${record.schedule_lesson_id}`) || !record.comment.trim() ||
+            allowedLessons && !allowedLessons.has(String(record.schedule_lesson_id))) continue;
         totalText += record.comment.length;
         if (record.comment.length > 10000 || totalText > 1000000) return unavailable("C09");
         const id = String(record.student_id);
@@ -110,7 +113,7 @@
     const data = event.data;
     if (event.source !== window || event.origin !== location.origin || data?.source !== SOURCE || data.type !== "lesson-comments-request" || data.version !== 1 || typeof data.requestId !== "string" || data.requestId.length > 100 || data.subject !== "физическая культура") return;
     const startAt = data.measure === true ? performance.timeOrigin + performance.now() : null;
-    const snapshot = readLessonComments();
+    const snapshot = readLessonComments(data.lessonIds);
     const timing = startAt === null ? {} : { timing: { startAt, endAt: performance.timeOrigin + performance.now() } };
     window.postMessage({ source: SOURCE, type: "lesson-comments-response", version: 1, requestId: data.requestId, snapshot, ...timing }, location.origin);
   });

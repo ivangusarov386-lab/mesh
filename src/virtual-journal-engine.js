@@ -402,7 +402,7 @@
         switcher: { select: (groupId, first, signal) => switcher.select(groupId, first, signal,
           batch.queue.find(item => String(item.id) === groupId)?.classLabel) },
         readiness: new model.DataReadinessController(activeStore),
-        requiredFor: item => window.__MESH_HELPER_LESSON_COMMENTS__?.isPhysicalEducation(item.text) ? ["lessonComments"] : [],
+        requiredFor: item => window.__MESH_HELPER_LESSON_COMMENTS__?.isPhysicalEducation(window.__MESH_HELPER_JOURNAL_META__?.().subject || item.subject || item.text) ? ["lessonComments"] : [],
         capture: async (item, sources, signal) => {
           await checkSelection();
           const context = activeStore.current;

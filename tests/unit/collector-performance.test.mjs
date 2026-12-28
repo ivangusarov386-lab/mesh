@@ -345,3 +345,20 @@ test('disabling after completion preserves the finished report instead of markin
   await a.api.append(runId, [event('late-stop', 1, { phase: 'run_finish', outcome: 'stopped' })]);
   assert.equal(a.storage[reportKey].status, 'completed');
 });
+
+test('successful cached empty source uses the same grace as an empty event instead of fallback timeout', async()=>{
+ const a=waits({schedule:[],urls:{schedule:'synthetic-success'}},{schedule:'empty'});
+ const wait=a.exposed.waitForApiKind('schedule',12000);
+ assert.deepEqual(a.timers.map(t=>t.delay),[1200]);
+ a.time(1200);a.timers[0].callback();await wait;
+ assert.equal(a.spans.find(row=>row[0]==='wait_api')[2],'cached');
+});
+test('summary identifies collector and retains missing stages as null; page load uses navigation interval',async()=>{
+ const a=worker({[enabledKey]:true});const id=await a.api.begin(1);
+ await a.api.append(id,[event('nav',1,{phase:'navigation',kind:'page',startAt:100000,endAt:100000}),
+ event('load',1,{phase:'page_load',kind:'page',startAt:101000,endAt:101000}),event('api'),
+ event('export',0,{phase:'xlsx',kind:'xlsx',startAt:112000,endAt:112010})]);
+ const s=plain(await a.api.summary());assert.equal(s[1].collector,'teacher-navigation');
+ assert.equal(s[1].pageLoadMs,1000);assert.equal(s[1].apiWaitMs.schedule,12000);
+ assert.equal(s[1].commentsMs,null);assert.equal(s[0].exportMs,10);
+});

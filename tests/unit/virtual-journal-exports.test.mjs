@@ -66,7 +66,7 @@ async function exportFiles(result, item) {
 
 test('virtual result reuses old captures for profiles, weights, attendance, medical data and comments', () => {
   const { old, next } = results();
-  assert.deepEqual(plain(next), plain(old));
+  assert.deepEqual(plain(next), {...plain(old),subject:old.text,medicalStatus:"observed"});
   assert.equal(next.students.length, 2);
   assert.equal(next.marks.length, 2);
   assert.equal(next.marks[0].weight, 3);

@@ -149,3 +149,11 @@ test('excluded cell changes still invalidate the context during Redux capture',(
   const a=loadModule('marks-api-hook.js',{expose:['readLessonComments'],document:{querySelectorAll:()=>cells}});
   assert.deepEqual(plain(a.exposed.readLessonComments()),{status:'unavailable',reason:'C10'});
 });
+test('period lesson whitelist narrows Redux comments without widening DOM matching',()=>{
+ const api=source([{student_id:101,schedule_lesson_id:200001,comment:'Старый период'},
+ {student_id:101,schedule_lesson_id:200002,comment:'Текущий период'},
+ {student_id:101,schedule_lesson_id:999999,comment:'Вне DOM'}],{cells:['101_200001_1','101_200002_1']});
+ assert.deepEqual(plain(api.readLessonComments(['200002'])).byStudent['101'],[{text:'Текущий период',count:1}]);
+ assert.deepEqual(plain(api.readLessonComments([])).byStudent,{});
+ assert.equal(api.readLessonComments(['invalid']).status,'unavailable');
+});
