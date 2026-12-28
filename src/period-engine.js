@@ -108,6 +108,8 @@
   }
   function projectVirtual({ selection, dictionary, sources, context, scope }) {
     if (!selection || !key(selection.periodId)) fail('VJE_PERIOD_UNKNOWN');
+    if (selection.dictionaryId != null && key(selection.dictionaryId) !== key(dictionary?.id)) fail('VJE_PERIOD_DICTIONARY_MISMATCH');
+    if (selection.academicYearId != null && key(selection.academicYearId) !== key(scope?.academicYearId)) fail('VJE_PERIOD_SCOPE_MISMATCH');
     const engine = new PeriodEngine({ dictionary, scope });
     engine.select(selection.periodId);
     const data = {}, evidence = {};
@@ -121,9 +123,10 @@
       const range = context.sources[kind].fetchRange;
       // Profiles and lesson-keyed comments have no independent date interval.
       // Their coverage is established by complete roster / lesson joins.
+      const fetchRange = context.fetchRange ?? context.period;
       evidence[kind] = { complete: source.completenessMethod != null,
-        from: kind === 'studentProfiles' || kind === 'lessonComments' ? context.period?.from : range?.from,
-        to: kind === 'studentProfiles' || kind === 'lessonComments' ? context.period?.to : range?.to };
+        from: kind === 'studentProfiles' || kind === 'lessonComments' ? fetchRange?.from : range?.from,
+        to: kind === 'studentProfiles' || kind === 'lessonComments' ? fetchRange?.to : range?.to };
     }
     engine.replace({ scope, data, evidence });
     const projected = engine.snapshot();

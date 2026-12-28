@@ -105,3 +105,24 @@ test('VJE adapter requires complete interval evidence and projects without chang
  ctx.sources.schedule.fetchRange.from='2026-12-02';assert.throws(()=>projectVirtual(args),/DATA_INCOMPLETE/);
  assert.throws(()=>projectVirtual({...args,selection:null}),/PERIOD_UNKNOWN/);
 });
+
+test('VJE rejects a selection from another dictionary or academic year',()=>{
+ const {projectVirtual}=context.__MESH_PERIOD_ENGINE__;
+ const args={selection:{dictionaryId:902,periodId:12,academicYearId:14},dictionary,sources:{},context:{required:[],sources:{}},scope};
+ assert.throws(()=>projectVirtual(args),/VJE_PERIOD_DICTIONARY_MISMATCH/);
+ assert.throws(()=>projectVirtual({...args,selection:{dictionaryId:901,periodId:12,academicYearId:15}}),/VJE_PERIOD_SCOPE_MISMATCH/);
+});
+test('VJE coverage uses fetchRange independently of legacy period alias',()=>{
+ const {projectVirtual}=context.__MESH_PERIOD_ENGINE__;const d=fixture();
+ delete d.finalMarks;delete d.averageMarks;d.marks=d.marks.filter(row=>row.student_profile_id!==99);
+ const sources=Object.fromEntries(Object.entries(d).map(([k,data])=>[k,{data,status:data.length?'nonempty':'empty',completenessMethod:'total'}]));
+ const fetchRange={from:'2026-09-01',to:'2027-05-31'};
+ const ctx={required:Object.keys(d),fetchRange,sources:Object.fromEntries(Object.keys(d).map(k=>[k,{fetchRange}]))};
+ const result=projectVirtual({selection:{dictionaryId:901,periodId:12,academicYearId:14},dictionary,sources,context:ctx,scope});
+ assert.equal(result.data.marks.length,7);assert.equal(result.data.lessonComments.length,1);
+});
+test('coverage rejects malformed required sources even with a complete flag',()=>{
+ const e=engine();e.select(12);const data=fixture();data.studentProfiles=null;
+ e.replace({scope,data,evidence:Object.fromEntries(Object.keys(data).map(k=>[k,{complete:true,from:'2026-09-01',to:'2027-05-31'}]))});
+ assert.throws(()=>e.snapshot(),/DATA_INCOMPLETE/);
+});

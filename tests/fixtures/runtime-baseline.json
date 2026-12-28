@@ -27,7 +27,7 @@
     "src/panel-shell.js": "193cead86020f9f94176b01c6fb48de294436aed8d11b3c2df9c2904c5f9d313",
     "src/panel-tokens.css": "9a2537b858c561a8eaf97ecb3de61c00fdad7fd6a574ec824a2659c23af9d9c0",
     "src/panel.css": "d4f34c6ff304d8fc937f1023201c41c716a38a590efdd409aec95b36ab3bb624",
-    "src/period-engine.js": "8a2195457929a003551653b3e4061d3e86445cd0930295cbe61c5d41200cc572",
+    "src/period-engine.js": "66d909e52c6c8842a35b4caa38b95dd6f132efd9047a1312363bae9748507ca2",
     "src/virtual-journal-engine.js": "9a151ce186f6504b954d1df1f2bf965554bd0c810c2f5251aee75441a5fa53a0",
     "src/virtual-journal-model.js": "4ff6c3cdb12882212e05f5ae32d8e9c08fd924cea4ab0885534dd9ff3675bfef"
   },
