@@ -133,5 +133,83 @@
     if (projected.status !== 'ready') fail('VJE_STUDENT_MISMATCH');
     return { ...projected, sources:Object.fromEntries(Object.entries(projected.data).map(([kind,rows])=>[kind,{...sources[kind],data:rows}])) };
   }
-  globalThis.__MESH_PERIOD_ENGINE__ = Object.freeze({ PeriodEngine, calendarDate, projectVirtual });
+  const FILTER = '[data-test-id="JournalControlPanelFiltersPopupSelectFilterBy-selectSingleChoiseOptionText"]';
+  const TOPICS = 'li[data-test-id^="JournalControlPanelFiltersPopupTopic-"]';
+  const SAVE = '[data-test-id="JournalControlPanelFiltersPopupSave"]';
+  function readPeriodMenu(document) {
+    const filter = document.querySelector(FILTER);
+    if (!filter || filter.textContent.trim() !== 'Аттестационный период') return null;
+    const rows = [...document.querySelectorAll(TOPICS)];
+    if (!rows.length) return null;
+    const ids = [], seen = new Set();
+    for (const row of rows) {
+      const id = key(row.getAttribute('data-test-id')?.match(/^JournalControlPanelFiltersPopupTopic-(\d+)$/)?.[1]);
+      const input = row.querySelector('input[type="checkbox"]');
+      if (!id || !input || seen.has(id)) fail('VJE_PERIOD_MENU_INVALID');
+      seen.add(id);
+      if (input.checked === true) ids.push(id);
+    }
+    return ids;
+  }
+  function calendarPeriod(dictionary, today) {
+    const date = calendarDate(today);
+    if (!date) fail('VJE_PERIOD_DATE_UNKNOWN');
+    // Validate the entire dictionary before trusting any candidate.
+    new PeriodEngine({dictionary,scope:{groupId:'calendar',academicYearId:'calendar',session:'calendar',revision:'calendar'}});
+    const rows = dictionary.periods.filter(row => calendarDate(row.begin_date) <= date && calendarDate(row.end_date) >= date);
+    // A year can coexist with terms; prefer a unique strictly smaller interval.
+    const candidates = rows.filter(row => !dictionary.periods.some(other => other !== row &&
+      calendarDate(other.begin_date) >= calendarDate(row.begin_date) && calendarDate(other.end_date) <= calendarDate(row.end_date) &&
+      (calendarDate(other.begin_date) > calendarDate(row.begin_date) || calendarDate(other.end_date) < calendarDate(row.end_date))));
+    if (candidates.length !== 1) fail(candidates.length ? 'VJE_PERIOD_MULTIPLE' : 'VJE_PERIOD_UNKNOWN');
+    return key(candidates[0].id);
+  }
+  class AppliedPeriodSelection {
+    constructor() { this.group = null; this.epoch = 0; this.revision = 0; this.applied = null; this.pending = null; }
+    route(group) {
+      if (group !== this.group) { this.group = group; this.applied = this.pending = null; this.revision++; this.epoch++; }
+    }
+    apply(document, group) {
+      this.route(group);
+      const previous = this.applied;
+      this.applied = this.pending = null;
+      this.revision++;
+      const ids = readPeriodMenu(document);
+      const unchanged = ids && previous && ids.length === previous.length && ids.every((id,index) => id === previous[index]);
+      this.pending = {ids:ids || [], updated:!!unchanged};
+      return true;
+    }
+    updated(group) {
+      this.route(group);
+      if (this.pending) this.pending.updated = true;
+    }
+    confirm(group, ready = false) {
+      this.route(group);
+      if (this.pending && this.pending.updated && ready) {
+        this.applied = this.pending.ids;
+        this.pending = null;
+      }
+    }
+    handoff(group) {
+      this.route(group);
+      if (this.pending) fail('VJE_PERIOD_APPLY_PENDING');
+      if (!this.applied || this.applied.length === 0) fail('VJE_PERIOD_UNKNOWN');
+      if (this.applied.length !== 1) fail('VJE_PERIOD_MULTIPLE');
+      return {groupId:group,periodId:this.applied[0],revision:this.revision};
+    }
+    resolve(dictionary, group, {ready=false} = {}) {
+      this.route(group);
+      if (this.pending) {
+        if (!this.pending.updated || !ready) fail('VJE_PERIOD_APPLY_PENDING');
+        this.applied = this.pending.ids;
+        this.pending = null;
+      }
+      if (!this.applied) fail('VJE_PERIOD_UNKNOWN');
+      if (this.applied.length !== 1) fail(this.applied.length ? 'VJE_PERIOD_MULTIPLE' : 'VJE_PERIOD_UNKNOWN');
+      const id = this.applied[0];
+      if (!dictionary?.periods?.some(row => key(row.id) === id)) fail('VJE_PERIOD_DICTIONARY_MISMATCH');
+      return id;
+    }
+  }
+  globalThis.__MESH_PERIOD_ENGINE__ = Object.freeze({ PeriodEngine, calendarDate, projectVirtual, readPeriodMenu, calendarPeriod, AppliedPeriodSelection, SAVE });
 })();

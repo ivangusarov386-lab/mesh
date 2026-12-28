@@ -72,10 +72,11 @@ Chrome MV3 расширение для `school.mos.ru` (Московская э�
 Запросы `average_marks_overall?attestation_periods=...` и
 `average_marks_rounded?attestation_period=...` наблюдались для выбранного
 периода. Их нельзя использовать как единственное доказательство выбора.
-DOM-селектор выбора пока не подтверждён. Экспериментальный VJE принимает
-явный выбор через `meshHelperVirtualJournalPeriodSelection` в local storage.
-Без него сбор завершается с `VJE_PERIOD_UNKNOWN`. Годовой диапазон marks
-не определяет выбранный период. Полный контракт — в
+DOM переключателя подтверждён: JournalControlPanelFiltersPopupTopic-<ID>,
+вложенный checkbox.checked и кнопка JournalControlPanelFiltersPopupSave.
+Одиночный выбор подтверждается после применения и обновления журнала;
+массовый сбор использует календарь каждого класса. Старый storage-выбор
+не определяет расчёт. Годовой диапазон marks не определяет выбранный период. Полный контракт — в
 `docs/development/PERIOD_ENGINE_STAGE1.md`.
 
 ## «Проверка итогов через DOM» — проверенный паттерн атрибутов

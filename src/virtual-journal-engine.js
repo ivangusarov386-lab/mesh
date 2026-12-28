@@ -9,6 +9,90 @@
   const keyOf = element => element?.getAttribute("data-test-id") || element?.getAttribute("data-test-component") || "";
   const selector = value => `:is([data-test-id="${value}"],[data-test-component="${value}"])`;
   const routeId = () => location.pathname.match(/\/journal\/grade\/(\d+)\/?$/)?.[1] || null;
+  const periodUI = new globalThis.__MESH_PERIOD_ENGINE__.AppliedPeriodSelection();
+  const periodRequests = new Map();
+  const periodDictionaries = new Map();
+  function notifyPeriodChange() {
+    chrome.runtime?.sendMessage?.({source:"mesh-helper-background",type:"period-selection-changed"}, () => { void chrome.runtime?.lastError; });
+  }
+  function settlePeriodUI() {
+    if (periodUI.group && periodUI.group !== routeId()) notifyPeriodChange();
+    periodUI.route(routeId());
+    for (const [id,row] of periodRequests) if (row.epoch !== periodUI.epoch) periodRequests.delete(id);
+    for (const [id,row] of periodDictionaries) if (row.epoch !== periodUI.epoch) periodDictionaries.delete(id);
+    let menu;
+    try { menu = globalThis.__MESH_PERIOD_ENGINE__.readPeriodMenu(document); }
+    catch { periodUI.applied = null; if (periodUI.pending) periodUI.pending.failed = true; return; }
+    if (periodUI.pending && !periodUI.pending.failed && !menu &&
+        ![...periodRequests.values()].some(row => row.group === routeId()))
+      periodUI.confirm(routeId(), true);
+  }
+  window.addEventListener("message", event => {
+    const data = event.data;
+    if (event.source !== window || event.origin !== location.origin || data?.source !== "mesh-helper-period-ui" ||
+        !Number.isSafeInteger(data.id) || data.id < 1 || data.group !== routeId()) return;
+    if (periodUI.group && periodUI.group !== routeId()) notifyPeriodChange();
+    periodUI.route(routeId());
+    if (data.type === "start" && periodRequests.size < 1000)
+      periodRequests.set(data.id,{group:data.group,revision:periodUI.revision,epoch:periodUI.epoch});
+    else if (data.type === "end") {
+      const started = periodRequests.get(data.id);
+      periodRequests.delete(data.id);
+      if (started?.epoch === periodUI.epoch && data.dictionary && data.success === true) {
+        periodDictionaries.set(String(data.dictionary.id), {epoch:periodUI.epoch,dictionary:data.dictionary});
+      }
+      if (started?.revision === periodUI.revision && periodUI.pending) {
+        if (data.success !== true) periodUI.pending.failed = true;
+        else if (data.marks === true) periodUI.updated(data.group);
+      }
+      settlePeriodUI();
+    }
+  });
+  window.__MESH_HELPER_PERIOD_SELECTION__ = Object.freeze({
+    snapshot: () => {
+      settlePeriodUI();
+      const choice = periodUI.handoff(routeId());
+      const dictionaries = [...periodDictionaries.values()].filter(row => row.epoch === periodUI.epoch);
+      if (dictionaries.length !== 1) throw model.codeError("VJE_PERIOD_DICTIONARY_UNAVAILABLE");
+      const dictionary = dictionaries[0].dictionary;
+      // Validation uses the same dictionary and boundaries as the projection core.
+      const engine = new globalThis.__MESH_PERIOD_ENGINE__.PeriodEngine({dictionary,
+        scope:{groupId:choice.groupId,academicYearId:"ui",session:"ui",revision:String(choice.revision)}});
+      engine.select(choice.periodId);
+      return {...choice,dictionaryId:String(dictionary.id)};
+    },
+    revision: () => periodUI.revision,
+  });
+  document.addEventListener?.("click", event => {
+    if (!event.target?.closest?.(globalThis.__MESH_PERIOD_ENGINE__.SAVE)) return;
+    try { periodUI.apply(document, routeId()); }
+    finally { notifyPeriodChange(); }
+    if (controller && activeStore) {
+      activeStore.failure = "VJE_PERIOD_CHANGED";
+      activeStore.changed();
+    }
+  }, true);
+  window.addEventListener("popstate", settlePeriodUI);
+  // A route change also occurs through React navigation without popstate.
+  const periodRouteObserver = new MutationObserver(settlePeriodUI);
+  periodRouteObserver.observe(document.documentElement, {subtree:true,childList:true});
+  function resolvedSelection(context, batch) {
+    const ids = [...(context.periodDictionaryIds || [])];
+    if (ids.length !== 1) throw model.codeError("VJE_PERIOD_DICTIONARY_UNAVAILABLE");
+    const dictionary = activeStore.shared.get("attestationPeriods:" + ids[0]);
+    if (!dictionary) throw model.codeError("VJE_PERIOD_DICTIONARY_UNAVAILABLE");
+    const calendarMode = batch.virtualRun?.periodMode === "calendar" || batch.queue.length > 1;
+    if (!calendarMode && batch.virtualRun?.appliedPeriod &&
+        batch.virtualRun.appliedPeriod.dictionaryId !== ids[0]) throw model.codeError("VJE_PERIOD_DICTIONARY_MISMATCH");
+    const core = globalThis.__MESH_PERIOD_ENGINE__;
+    const periodId = calendarMode ? core.calendarPeriod(dictionary,
+      new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())) :
+      (batch.virtualRun?.appliedPeriod?.groupId === context.groupId ?
+        batch.virtualRun.appliedPeriod.periodId : periodUI.handoff(context.groupId).periodId);
+    if (!dictionary.periods.some(row => String(row.id) === String(periodId))) throw model.codeError("VJE_PERIOD_DICTIONARY_MISMATCH");
+    if (!context.academicYearId) throw model.codeError("VJE_PERIOD_SCOPE_UNKNOWN");
+    return {dictionaryId:ids[0],periodId,academicYearId:context.academicYearId};
+  }
   let activeStore = null;
   let initial = null;
   let initialError = null;
@@ -292,10 +376,14 @@
       const periodCaptures = new Map();
       const initialSelections = JSON.stringify((await chrome.storage.local.get("meshHelperVirtualJournalPeriodSelection")).meshHelperVirtualJournalPeriodSelection);
       const checkSelection = async () => {
+        const ownerBatch = (await chrome.storage.local.get(BATCH))[BATCH];
+        if (ownerBatch?.virtualRun?.runId !== archive.runId) throw model.codeError("VJE_RUN_REPLACED");
+        if (ownerBatch?.errorMessage?.includes("VJE_PERIOD_CHANGED")) throw model.codeError("VJE_PERIOD_CHANGED");
         if (JSON.stringify((await chrome.storage.local.get("meshHelperVirtualJournalPeriodSelection")).meshHelperVirtualJournalPeriodSelection) !== initialSelections) throw model.codeError("VJE_PERIOD_CHANGED");
       };
       activeStore.membershipRelevant = (context, kind, record) => {
-        const selection = initialSelections && JSON.parse(initialSelections)?.[context.groupId];
+        let selection;
+        try { selection = resolvedSelection(context, batch); } catch { return true; }
         const dictionary = activeStore.shared.get("attestationPeriods:" + selection?.dictionaryId);
         const period = dictionary?.periods?.find(row => String(row.id) === String(selection?.periodId));
         const dateOf = globalThis.__MESH_PERIOD_ENGINE__.calendarDate;
@@ -320,16 +408,17 @@
           const context = activeStore.current;
           const key = "meshHelperVirtualJournalPeriodSelection";
           const selections = (await chrome.storage.local.get(key))[key];
-          const selection = selections?.[context.groupId];
+          const selection = resolvedSelection(context, batch);
           await checkSelection();
           if (!selection?.dictionaryId || !selection?.periodId) throw model.codeError("VJE_PERIOD_UNKNOWN");
           const locked = JSON.stringify(selection);
+          const periodRevision = periodUI.revision;
           const dictionary = activeStore.shared.get("attestationPeriods:" + selection.dictionaryId);
           if (!dictionary) throw model.codeError("VJE_PERIOD_DICTIONARY_UNAVAILABLE");
           let projected;
           try {
             projected = globalThis.__MESH_PERIOD_ENGINE__.projectVirtual({ selection, dictionary, sources, context,
-              scope: { groupId:context.groupId, academicYearId:String(selection.academicYearId || ""),
+              scope: { groupId:context.groupId, academicYearId:String(selection.academicYearId),
                 session:context.runId, revision:context.operationId } });
           } catch (error) { throw model.codeError(error.code?.startsWith("VJE_") ? error.code : "VJE_" + (error.code || "PERIOD_INVALID")); }
           sources = projected.sources;
@@ -346,8 +435,8 @@
             }
             comments = {status:"partial",byStudent};
           }
-          const fresh = (await chrome.storage.local.get(key))[key]?.[context.groupId];
-          if (JSON.stringify(fresh) !== locked) throw model.codeError("VJE_PERIOD_CHANGED");
+          const fresh = resolvedSelection(context, batch);
+          if (periodUI.revision !== periodRevision || JSON.stringify(fresh) !== locked) throw model.codeError("VJE_PERIOD_CHANGED");
           if (comments && comments.status !== "partial") throw model.codeError("VJE_COMMENTS_UNAVAILABLE");
           if (signal.aborted) throw model.codeError("VJE_STOPPED");
           periodCaptures.set(context.operationId, {sources,period:projected.period});
@@ -405,7 +494,7 @@
           for (const [index,item] of next.queue.entries()) {
             const context = [...activeStore.operations.values()].find(c => c.groupId === String(item.id));
             if (!context || context.status !== "sealed" || [...context.inFlight.values()].some(kind=>context.required.includes(kind))) throw model.codeError("VJE_DATA_INCOMPLETE");
-            const selection = fresh[periodKey]?.[context.groupId];
+            const selection = resolvedSelection(context, next);
             const dictionary = activeStore.shared.get("attestationPeriods:" + selection?.dictionaryId);
             if (!dictionary) throw model.codeError("VJE_PERIOD_DICTIONARY_UNAVAILABLE");
             const raw = Object.fromEntries(Object.entries(context.sources).map(([kind,source])=>[kind,{
@@ -414,7 +503,7 @@
             let projected;
             try {
               projected = globalThis.__MESH_PERIOD_ENGINE__.projectVirtual({selection,dictionary,sources:raw,context,
-                scope:{groupId:context.groupId,academicYearId:String(selection.academicYearId || ""),session:context.runId,revision:context.operationId}});
+                scope:{groupId:context.groupId,academicYearId:String(selection.academicYearId),session:context.runId,revision:context.operationId}});
             } catch (error) { throw model.codeError(error.code?.startsWith("VJE_") ? error.code : "VJE_" + (error.code || "PERIOD_INVALID")); }
             const byStudent = {};
             if (context.required.includes("lessonComments")) for (const record of projected.data.lessonComments) {
@@ -506,6 +595,10 @@
   chrome.storage.onChanged?.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes[ENABLED]?.newValue === false) replayFresh = false;
+    if (changes[BATCH]?.newValue?.errorMessage?.includes("VJE_PERIOD_CHANGED")) {
+      replayFresh = false;
+      if (activeStore && controller) { activeStore.failure = "VJE_PERIOD_CHANGED"; activeStore.changed(); }
+    }
     if (changes.meshHelperVirtualJournalPeriodSelection && !controller && replay)
       replayPeriods().then(result => { if (!result.ok) console.warn("Virtual Journal Engine:", result.code); });
     if (changes.meshHelperVirtualJournalPeriodSelection && controller && activeStore) {

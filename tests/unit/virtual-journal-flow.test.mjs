@@ -6,7 +6,7 @@ import { webcrypto } from 'node:crypto';
 
 // VM integration only. The fixture emulates the native application's requests,
 // not a real session, browser extension installation or production API.
-for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-total', 'unknown-period', 'changed-period', 'period-replay']) test(`actual engine/hook/bridge/exporter: ${mode}, one worker-created document`, { timeout: 5000 }, async () => {
+for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-total', 'unknown-period', 'changed-period', 'period-replay', 'single-applied', 'single-missing', 'single-wrong-dictionary']) test(`actual engine/hook/bridge/exporter: ${mode}, one worker-created document`, { timeout: 5000 }, async () => {
   const values = { meshHelperVirtualJournalEnabled: true,
     meshHelperVirtualJournalPeriodSelection:Object.fromEntries(['401','402','403'].map(id=>[id,{dictionaryId:'901',periodId:'11',academicYearId:'14'}])) };
   if (mode === 'period-replay') values.meshHelperVirtualJournalReusePeriodCache = true;
@@ -51,8 +51,9 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-
   });
   vm.runInContext(source('virtual-journal-model.js'), worker);
   vm.runInContext(source('background.js'), worker);
-  const queue = ['401', '402', '403'].map(id => ({ id, text: 'Тестовый предмет', classLabel: '5-Тест' }));
-  await worker.startBackgroundBatch(queue, 'subject');
+  const single = mode.startsWith('single-');
+  const queue = (single ? ['401'] : ['401', '402', '403']).map(id => ({ id, text: 'Тестовый предмет', classLabel: '5-Тест' }));
+  await worker.startBackgroundBatch(queue, 'subject', undefined, single && mode !== 'single-missing' ? {groupId:'401',periodId:'12',dictionaryId:mode === 'single-wrong-dictionary' ? '902' : '901'} : undefined, 9, single ? 'applied' : 'calendar');
   assert.equal(values.meshHelperVirtualJournalDiagnostic.status, 'starting');
   assert.equal(values.meshHelperClassBatch.performanceRunId, undefined);
 
@@ -67,8 +68,10 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-
     emias_medical_recommendations: mode === 'medical-total' ? Array.from({ length: 276 }, (_, n) => ({ id: Number(groupId) * 1000 + n, student_profile_id: Number(groupId) * 10, date:'2020-09-01' })) : [],
     average_marks_overall: [],
   });
+  let calendarNow = '2020-09-15T12:00:00Z';
+  class CalendarDate extends Date { constructor(...args) { super(...(args.length ? args : [calendarNow])); } }
   const doc = vm.createContext({
-    crypto: webcrypto, Date, URL, URLSearchParams, AbortController, structuredClone, Blob, TextEncoder,
+    crypto: webcrypto, Date: CalendarDate, URL, URLSearchParams, AbortController, structuredClone, Blob, TextEncoder,
     performance: { timeOrigin: performance.timeOrigin, now: () => performance.now() },
     setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {},
     CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options?.detail; } },
@@ -119,6 +122,7 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-
     const url = new URL(urlText, location.origin);
     const groupId = url.searchParams.get('group_ids');
     const kind = url.pathname.split('/').at(-1);
+    if (mode === 'unknown-period') calendarNow = '2021-01-15T12:00:00Z';
     const payload = kind === '901' ? {id:901,periods:[{id:11,begin_date:'01.09.2020',end_date:'30.09.2020'},{id:12,begin_date:'01.10.2020',end_date:'31.10.2020'}]} : nativeData(groupId)[kind];
     if (mode === 'early-error' && kind === 'schedule_items') await new Promise(() => {}); // unfinished native request at primary failure
     if (kind === 'average_marks_overall' && groupId === '401') await new Promise(resolve => { deferA = resolve; });
@@ -138,7 +142,7 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-
       const base = kind === 'schedule_items' ? 'plan' : 'core';
       const unknown = mode === 'mixed-blockers' && kind === 'marks' ? '&fixture_unknown_parameter=true' : '';
       const requestedSize = mode === 'medical-total' && kind === 'emias_medical_recommendations' ? 1000 : 300;
-      void doc.fetch(`/api/ej/${base}/teacher/v1/${kind}?group_ids=${groupId}&page=1&per_page=${requestedSize}&from=2020-09-01&to=2020-10-31${unknown}`);
+      void doc.fetch(`/api/ej/${base}/teacher/v1/${kind}?academic_year_id=14&group_ids=${groupId}&page=1&per_page=${requestedSize}&from=2020-09-01&to=2020-10-31${unknown}`);
     }
   }
   for (const file of ['period-engine.js', 'virtual-journal-model.js', 'virtual-journal-engine.js', 'marks-api-bridge.js', 'marks-api-hook.js', 'class-workbook.js']) {
@@ -165,6 +169,23 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-
   vm.runInContext(source('class-auto-loader.js'), doc);
   await finished;
 
+  if (single) {
+    if (mode !== 'single-applied') {
+      assert.equal(values.meshHelperVirtualJournalDiagnostic.primaryError,mode === 'single-missing' ? 'VJE_PERIOD_UNKNOWN' : 'VJE_PERIOD_DICTIONARY_MISMATCH');
+      assert.equal(workbooks.length,0);return;
+    }
+    assert.equal(values.meshHelperVirtualJournalDiagnostic.status,'completed');
+    assert.equal(workbooks.length,1);
+    assert.equal(values.meshHelperClassBatch.results['401'].marks.length,0);
+    assert.equal(values.meshHelperVirtualJournalResults.operations[0].selectedPeriod.id,'12');
+    assert.equal(values.meshHelperClassBatch.virtualRun.appliedPeriod.dictionaryId,'901');
+    const invalidate = tabId => new Promise(resolve=>runtime[0]({source:'mesh-helper-background',type:'period-selection-changed'},{tab:{id:tabId}},resolve));
+    await invalidate(99);assert.equal(values.meshHelperClassBatch.status,'done');
+    await invalidate(9);assert.equal(values.meshHelperClassBatch.status,'error');
+    assert.match(values.meshHelperClassBatch.errorMessage,/VJE_PERIOD_CHANGED/);
+    assert.equal(workbooks.length,1);
+    return;
+  }
   if (['unknown-period','changed-period'].includes(mode)) {
     assert.equal(values.meshHelperVirtualJournalDiagnostic.primaryError,mode === 'unknown-period' ? 'VJE_PERIOD_UNKNOWN' : 'VJE_PERIOD_CHANGED');
     assert.equal(workbooks.length,0); assert.equal(values.meshHelperClassBatch.status,'error'); return;
@@ -228,7 +249,7 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-
   assert.equal(JSON.stringify(values.meshHelperVirtualJournalDiagnostic).includes('Вымышленный'), false);
   assert.equal(JSON.stringify(values.meshHelperVirtualJournalDiagnostic).includes('200001'), false);
   if (mode === 'period-replay') {
-    for (const selection of Object.values(values.meshHelperVirtualJournalPeriodSelection)) selection.periodId='12';
+    calendarNow = '2020-10-15T12:00:00Z';
     const replayed = await doc.__MESH_HELPER_VIRTUAL_ENGINE__.replayPeriods();
     assert.equal(replayed.ok,true,JSON.stringify(replayed));
     assert.equal(workbooks.length,2);assert.equal(calls,19);assert.equal(tabs.updated,0);
@@ -239,6 +260,7 @@ for (const mode of ['legacy', 'mesh', 'mixed-blockers', 'early-error', 'medical-
     const again = new Promise(resolve=>changed.push(changes=>{
       if (changes.meshHelperVirtualJournalDiagnostic?.newValue?.periodReexports === 2) resolve();
     }));
+    calendarNow = '2020-09-15T12:00:00Z';
     const selections=structuredClone(values.meshHelperVirtualJournalPeriodSelection);
     for (const selection of Object.values(selections)) selection.periodId='11';
     await storage.set({meshHelperVirtualJournalPeriodSelection:selections});await again;

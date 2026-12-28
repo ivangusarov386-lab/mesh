@@ -237,9 +237,18 @@
         if (packet.status !== 200 || packet.parsed === false || !Array.isArray(packet.payload?.periods)
             || id(packet.payload.id) !== id(packet.scope.dictionaryId)) return "invalid";
         this.shared.set(packet.kind + ":" + packet.scope.dictionaryId, structuredClone(packet.payload));
+        context.periodDictionaryIds ||= new Set();
+        context.periodDictionaryIds.add(id(packet.scope.dictionaryId));
         return "shared";
       }
       if (![...requiredKinds, ...auxiliaryKinds].includes(packet.kind)) return "unsupported";
+      const years = packet.scope?.filters?.academic_year_id;
+      if (years && packet.kind === "marks") {
+        if (!Array.isArray(years) || years.length !== 1 || !id(years[0]) || context.academicYearId && context.academicYearId !== id(years[0])) {
+          context.fatal = "VJE_PERIOD_SCOPE_MISMATCH"; this.changed(); return "invalid";
+        }
+        context.academicYearId = id(years[0]);
+      }
       const source = context.sources[packet.kind];
       if ([401, 403].includes(packet.status)) {
         context.fatal = "VJE_ACCESS_DENIED"; source.status = "error"; source.error = context.fatal;

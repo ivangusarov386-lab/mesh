@@ -6,6 +6,7 @@ import { webcrypto } from 'node:crypto';
 import { loadModule } from '../helpers/vm.mjs';
 
 const modelCode = readFileSync(new URL('../../src/virtual-journal-model.js', import.meta.url), 'utf8');
+const periodCode = readFileSync(new URL('../../src/period-engine.js', import.meta.url), 'utf8');
 const engineCode = readFileSync(new URL('../../src/virtual-journal-engine.js', import.meta.url), 'utf8');
 function contextMessage(groupId, operationId) {
   return { source: 'mesh-helper-vje', type: 'context', version: 1, enabled: true,
@@ -142,7 +143,7 @@ function browser(mode, hidden, method = 'direct') {
   });
   context.window = context; context.addEventListener = () => {}; context.removeEventListener = () => {};
   context.postMessage = () => {};
-  vm.runInContext(modelCode, context); vm.runInContext(engineCode, context);
+  vm.runInContext(periodCode, context); vm.runInContext(modelCode, context); vm.runInContext(engineCode, context);
   return { context, engine: context.__MESH_HELPER_VIRTUAL_ENGINE__, clicks: () => clicks, scrollTop: () => scrollTop };
 }
 
@@ -239,6 +240,8 @@ test('bootstrap attaches only its owned working tab and rechecks storage after p
     let attaches = 0, reads = 0, saved = 0;
     const handlers = new Map(), storageHandlers = new Set();
     const context = vm.createContext({
+      document: {documentElement:{}, addEventListener(){}},
+      MutationObserver: class {observe(){} disconnect(){}},
       crypto: webcrypto, Date, URL, structuredClone, performance: { timeOrigin: 1, now: () => 10 },
       setTimeout, clearTimeout, console,
       location: { pathname: '/teacher/study-process/journal/grade/401', origin: 'https://school.mos.ru' },
@@ -268,7 +271,7 @@ test('bootstrap attaches only its owned working tab and rechecks storage after p
       const event = { source: this, origin: 'https://school.mos.ru', data: { ...message, type: 'context-ready' } };
       queueMicrotask(() => { for (const fn of handlers.get('message') || []) fn(event); });
     };
-    vm.runInContext(modelCode, context); vm.runInContext(engineCode, context);
+    vm.runInContext(periodCode, context); vm.runInContext(modelCode, context); vm.runInContext(engineCode, context);
     // The owner write happened before listener registration; no onChanged event arrives.
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(attaches, 2);

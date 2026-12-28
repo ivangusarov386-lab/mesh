@@ -138,6 +138,12 @@
     return { ok: true, total: journals.length };
   }
 
+  function appliedPeriodForBatch(journals) {
+    if (journals.length !== 1) return undefined;
+    try { return window.__MESH_HELPER_PERIOD_SELECTION__?.snapshot(); }
+    catch { return undefined; } // Experimental single collector fails closed later.
+  }
+
   function startBatchInBackground() {
     return waitForParallelSections().then(() => {
       expandAllParallels();
@@ -150,7 +156,7 @@
             return;
           }
           log(`Старт в фоне: ${journals.length} журналов. Можно продолжать работать в этой вкладке.`);
-          chrome.runtime.sendMessage({ source: "mesh-helper-background", type: "start", journals }, () => {
+          chrome.runtime.sendMessage({ source: "mesh-helper-background", type: "start", journals, appliedPeriod: appliedPeriodForBatch(journals) }, () => {
             resolve({ ok: true, total: journals.length });
           });
         }, 400);
@@ -235,7 +241,7 @@
     }
     log(`Старт в фоне (все классы по предмету): ${list.length} журналов.`);
     return new Promise((resolve) => {
-      chrome.runtime.sendMessage({ source: "mesh-helper-background", type: "start", journals: list, exportKind: "subject" }, () => {
+      chrome.runtime.sendMessage({ source: "mesh-helper-background", type: "start", journals: list, exportKind: "subject", appliedPeriod: appliedPeriodForBatch(list) }, () => {
         resolve({ ok: true, total: list.length });
       });
     });

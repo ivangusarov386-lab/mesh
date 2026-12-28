@@ -312,22 +312,42 @@
     post("marks-mutated", url, payload || {});
   }
 
-  function readJsonSafely(response, url, kind, request = null, attendance = null) {
+  let periodSequence = 0;
+  function periodRequest(urlText, method) {
+    try {
+      const url = new URL(urlText, location.origin);
+      const group = location.pathname.match(/\/journal\/grade\/(\d+)\/?$/)?.[1];
+      const groups = [...url.searchParams.getAll("group_ids"), ...url.searchParams.getAll("group_id")].flatMap(v => v.split(","));
+      const dictionaryId = url.pathname.match(/\/attestation_periods_schedules\/(\d+)$/)?.[1];
+      if (method !== "GET" || url.origin !== location.origin || !isTargetUrl(urlText) || !group || !dictionaryId && !groups.includes(group)) return null;
+      const meta = {id:++periodSequence, group, dictionaryId, marks:isMarksListUrl(urlText)};
+      window.postMessage({source:"mesh-helper-period-ui",type:"start",...meta},location.origin);
+      return meta;
+    } catch { return null; }
+  }
+  function periodFinished(meta, success, payload) {
+    const dictionary = success && meta?.dictionaryId && String(payload?.id) === meta.dictionaryId && Array.isArray(payload?.periods) ?
+      {id:payload.id,periods:payload.periods.map(row=>({id:row.id,begin_date:row.begin_date,end_date:row.end_date,deleted_at:row.deleted_at}))} : null;
+    if (meta) window.postMessage({source:"mesh-helper-period-ui",type:"end",...meta,success,...(dictionary ? {dictionary} : {})},location.origin);
+  }
+  function readJsonSafely(response, url, kind, request = null, attendance = null, period = null) {
     try {
       if (!response || response.status >= 400) {
+        periodFinished(period, false);
         postVirtual(request, response?.status || 0, null, false);
         postAttendance(attendance, "response", { status: response?.status || 0, parsed: false });
         return;
       }
       const pagination = request || attendance ? readPaginationHeaders(name => response.headers?.get?.(name)) : null;
       response.clone().json().then(payload => {
+        periodFinished(period, true, payload);
         postVirtual(request, response.status, payload, true, pagination);
         postAttendance(attendance, "response", { status: response.status, payload, parsed: true, pagination });
         if (kind === "marks") postMarks(url, payload, request);
         else if (kind === "api") post("api-response", url, payload, request);
         else if (kind === "mutation") postMutation(url, payload);
-      }).catch(() => { postVirtual(request, response.status, null, false, pagination); postAttendance(attendance, "response", { status: response.status, parsed: false, pagination }); });
-    } catch { postVirtual(request, response?.status || 0, null, false); postAttendance(attendance, "response", { status: response?.status || 0, parsed: false }); }
+      }).catch(() => { periodFinished(period, false); postVirtual(request, response.status, null, false, pagination); postAttendance(attendance, "response", { status: response.status, parsed: false, pagination }); });
+    } catch { periodFinished(period, false); postVirtual(request, response?.status || 0, null, false); postAttendance(attendance, "response", { status: response?.status || 0, parsed: false }); }
   }
 
   const originalFetch = window.fetch;
@@ -337,6 +357,7 @@
       const method = String(init?.method || input?.method || "GET").toUpperCase();
       const request = virtualRequest(url, method);
       const attendance = attendanceRequest(url, method);
+      const period = periodRequest(url, method);
       postAttendance(attendance, "request-start");
       const legacy = isTargetUrl(url);
       if (!legacy && !request) return originalFetch.apply(this, arguments);
@@ -346,10 +367,11 @@
           const kind = legacy ? (isMarksListUrl(url) && method === "GET" ? "marks" :
             method === "GET" && isExtraApiUrl(url) ? "api" :
             method !== "GET" && isAnyMarksUrl(url) ? "mutation" : null) : null;
-          if (kind || request) readJsonSafely(response, url, kind, request, attendance);
+          if (kind || request) readJsonSafely(response, url, kind, request, attendance, period);
         } catch { postVirtual(request, response.status, null, false); }
         return response;
       }, error => {
+        periodFinished(period, false);
         postVirtual(request, 0, null, false);
         postAttendance(attendance, "response", { status: 0, parsed: false });
         throw error;
@@ -368,12 +390,15 @@
     };
     OriginalXHR.prototype.send = function meshHelperXhrSend() {
       const request = virtualRequest(this.__meshHelperUrl, this.__meshHelperMethod || "GET");
+      const period = periodRequest(this.__meshHelperUrl, this.__meshHelperMethod || "GET");
       const attendance = attendanceRequest(this.__meshHelperUrl, this.__meshHelperMethod || "GET");
       postAttendance(attendance, "request-start");
       if (!isTargetUrl(this.__meshHelperUrl) && !request) return originalSend.apply(this, arguments);
       if (request) window.postMessage({ source: "mesh-helper-vje", type: "request-start", version: 1, ...request }, location.origin);
       this.__meshHelperVirtualRequestId = request?.requestId || null;
+      let periodDone = false;
       const virtualResult = (status, payload, parsed, pagination = null) => {
+        if (!periodDone) { periodDone = true; periodFinished(period, status >= 200 && status < 300 && parsed, payload); }
         if (request && this.__meshHelperVirtualRequestId === request.requestId) postVirtual(request, status, payload, parsed, pagination);
         postAttendance(attendance, "response", { status, payload, parsed, pagination });
       };
@@ -392,7 +417,7 @@
           else if (method !== "GET" && isAnyMarksUrl(url)) postMutation(url, payload);
         } catch { virtualResult(this.status, null, false, pagination); }
       });
-      if (request || attendance) {
+      if (request || attendance || period) {
         this.addEventListener("error", () => virtualResult(0, null, false));
         this.addEventListener("abort", () => virtualResult(0, null, false));
         this.addEventListener("timeout", () => virtualResult(0, null, false));

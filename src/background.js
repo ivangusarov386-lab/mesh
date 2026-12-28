@@ -29,7 +29,7 @@ async function getBatch(storageKey) {
   return data?.[storageKey] || null;
 }
 
-async function startBackgroundBatch(journals, exportKind, storageKey) {
+async function startBackgroundBatch(journals, exportKind, storageKey, appliedPeriod, selectionOwnerTabId, selectionMode = "calendar") {
   if (!Array.isArray(journals) || !journals.length) return;
 
   const key = storageKey || DEFAULT_STORAGE_KEY;
@@ -46,7 +46,9 @@ async function startBackgroundBatch(journals, exportKind, storageKey) {
   if (key === DEFAULT_STORAGE_KEY && kind !== "admin" &&
       (await chrome.storage.local.get("meshHelperVirtualJournalEnabled")).meshHelperVirtualJournalEnabled === true) {
     const report = globalThis.__MESH_VIRTUAL_JOURNAL_MODEL__.newRun(journals.length);
-    batch.virtualRun = { runId: report.runId, startedAt: report.startedAt, retainPeriodCache:
+    if (journals.length === 1 && appliedPeriod && String(appliedPeriod.groupId) === String(journals[0].id) && /^[1-9]\d*$/.test(String(appliedPeriod.periodId)))
+      batch.appliedPeriod = {groupId:String(appliedPeriod.groupId),periodId:String(appliedPeriod.periodId),dictionaryId:String(appliedPeriod.dictionaryId || "")};
+    batch.virtualRun = { periodMode: journals.length > 1 ? "calendar" : selectionMode, ...(batch.appliedPeriod ? {appliedPeriod:batch.appliedPeriod,selectionOwnerTabId} : {}), runId: report.runId, startedAt: report.startedAt, retainPeriodCache:
       (await chrome.storage.local.get("meshHelperVirtualJournalReusePeriodCache")).meshHelperVirtualJournalReusePeriodCache === true };
     await chrome.storage.local.set({ meshHelperVirtualJournalDiagnostic: report,
       meshHelperVirtualJournalResults: { runId: report.runId, operations: [] } });
@@ -90,6 +92,17 @@ async function stopBackgroundBatch(storageKey) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.source !== SOURCE) return undefined;
 
+  if (message.type === "period-selection-changed") {
+    getBatch(DEFAULT_STORAGE_KEY).then(async batch => {
+      if (["running", "done"].includes(batch?.status) && batch.virtualRun?.appliedPeriod &&
+          batch.virtualRun.selectionOwnerTabId === sender.tab?.id) {
+        batch.status = "error"; batch.errorMessage = "Virtual Journal Engine: VJE_PERIOD_CHANGED";
+        await chrome.storage.local.set({[DEFAULT_STORAGE_KEY]:batch});
+      }
+      sendResponse({ok:true});
+    });
+    return true;
+  }
   if (message.type === "virtual-owner") {
     sendResponse({ tabId: sender.tab?.id ?? null });
     return;
@@ -116,7 +129,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message.type === "start") {
-    startBackgroundBatch(message.journals, message.exportKind, message.storageKey).then(() => sendResponse({ ok: true }));
+    startBackgroundBatch(message.journals, message.exportKind, message.storageKey, message.appliedPeriod, sender.tab?.id, /\/journal\/grade\/\d+\/?$/.test(sender.tab?.url || "") ? "applied" : "calendar").then(() => sendResponse({ ok: true }));
     return true;
   }
 

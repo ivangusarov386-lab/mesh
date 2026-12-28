@@ -367,9 +367,20 @@
   }
 
   async function downloadCsv(mode) {
+    const settings = await new Promise(resolve => chrome.storage.local.get("meshHelperVirtualJournalEnabled", resolve));
+    let periodChoice;
+    if (settings.meshHelperVirtualJournalEnabled === true) {
+      try { periodChoice = window.__MESH_HELPER_PERIOD_SELECTION__.snapshot(); }
+      catch (error) { alert("Период журнала не подтверждён: " + (error.code || "VJE_PERIOD_UNKNOWN")); return; }
+    }
     const context = location.pathname + location.search;
     const snapshot = await window.__MESH_HELPER_LESSON_COMMENTS__?.capture(journalMeta().subject);
     if (context !== location.pathname + location.search) return;
+    if (periodChoice) {
+      try {
+        if (JSON.stringify(window.__MESH_HELPER_PERIOD_SELECTION__.snapshot()) !== JSON.stringify(periodChoice)) return;
+      } catch { return; }
+    }
     const data = reportRows(mode, snapshot);
     if (!data.length) {
       const recognized = rows({ onlyVisible: false }).length > 0;
